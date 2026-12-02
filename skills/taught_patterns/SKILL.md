@@ -28,7 +28,11 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   learned from, so address it as you'd brief a capable colleague: what we're doing, why it matters, the real
   situation, what good judgment looks like here; only then the output shape. Think like a person, answer to a
   schema: the output still conforms exactly to a format we specify (any format: JSON, tagged sections, one item
-  per line, an s-expression), never free prose unless prose is what we asked for. Never open with "You are a
+  per line, an s-expression), never free prose unless prose is what we asked for. Don't pre-decide what only
+  the content can decide ("at most 6 notes, under 20 words"): say what makes an item worth including and what
+  to leave out, and let the content set the count. Avoiding noise by capping throws the baby out with the
+  bathwater; "we need to be smarter and more precise about how the prompts are written" (Joe, 2026-12-02).
+  Never open with "You are a
   component / you label X for a system / do exactly as instructed": cast as a dumb part, it performs like one.
   "If we needed an approximation for code, we would use code. The reason why we use LLMs is because we need to
   stand in for human intelligence... The whole element of human-like intelligence is the fucking point."
