@@ -12,6 +12,15 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 
 ## Handing data to programs and models
 
+- **Premature truncation is the root of all evil.** *Any step that reads, passes on, or caps information:
+  extraction, summaries, map cards, display slices, parsers, output limits.* Never treat cut or unprocessed
+  information as understood. Chunk it; or have an agent read all of it and write a digest that is complete for the
+  purpose; or say plainly that you have not processed it. Trust a digest only with a guarantee it is current (a
+  content hash of what it summarizes). On the output side: no arbitrary `max_tokens` (it also covers a reasoning
+  model's thinking); always check `finish_reason` and treat a cut-off answer as a failure; parsers must reject,
+  not quietly drop, anything beyond what they keep (a second JSON object, a seventh note). Found 2026-12-02: a
+  transcript extractor kept only the last text block per turn and silently lost 15% of every reply. "Never treat
+  unprocessed info as being processed without a reasonably reliable guarantee." (Joe, 2026-12-02)
 - **Talk to a model like a person, then tell it how to shape its output.** *Every prompt you write for an LLM:
   labelers, selectors, compressors, judges, drones, subagents.* An LLM approximates the mind whose writing it
   learned from, so address it as you'd brief a capable colleague: what we're doing, why it matters, the real
