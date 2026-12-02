@@ -23,6 +23,16 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   stand in for human intelligence... The whole element of human-like intelligence is the fucking point."
   (Joe, 2026-12-02, agent-web selection simulations) System One models (Jev) differ: follow TypeSafe's docs
   (content in state, the judgment in instructions, criteria for subtle boundaries).
+- **Validate what comes back; when it fails, pick a repair strategy, don't just give up or loop.** *Any LLM
+  output that must meet a schema.* Ask "should we validate this?" (code makes it cheap, so usually yes). The
+  interesting question is what to do when it fails. Options, mix and match, all configurable: (0) repair in
+  code when the defect is mechanical (tolerant parse, strip a trailing object); (1) same request, same model,
+  again (sampling alone often fixes it); (2) same request, different model; (3) a follow-up attempt that is
+  shown the bad output, and several earlier rounds if useful, told it didn't conform, and asked to work out
+  why and help, by the same or a different model. In a follow-up, the target can be the output (produce a
+  conforming version) or the prompt (find what in the instructions caused it). Build iteratively on what
+  didn't work rather than repeating blind. "You actually have quite a bit of room for a variety of strategies
+  on how to correct nonconformant output." (Joe, 2026-12-02)
 - **Give a typed judge an escape hatch, and route on it.** *Any Choice or yes/no question to Jev (or any
   classifier that cannot write).* Ask first whether a listed answer is good, a better answer exists that is not
   listed, there is not enough information, or the question does not apply; read the pick only on the first,
