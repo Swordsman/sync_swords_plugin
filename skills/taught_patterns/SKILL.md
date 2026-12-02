@@ -23,6 +23,19 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   not quietly drop, anything beyond what they keep (a second JSON object, a seventh note). Found 2026-12-02: a
   transcript extractor kept only the last text block per turn and silently lost 15% of every reply. "Never treat
   unprocessed info as being processed without a reasonably reliable guarantee." (Joe, 2026-12-02)
+- **Build prompts from shared parts, one idea per file.** *Whenever two prompts would share text (labeler
+  and selector, writer and checker, every role in a pipeline).* Keep each idea in its own part file and
+  compose each role from a list of part names; parts can include parts. A missing part is an error, never
+  an empty string. Hand copies drift. "A lot of these prompts share a lot of common text, so why don't you
+  just partition stuff into parts and load in the parts that go with each prompt." (Joe, 2026-12-02;
+  agent-web `design/selective-context/sim/prompts/compose.py`)
+- **Say whether a list is exact or illustrative.** *Any list in a prompt, spec or instruction.* A comma
+  list is ambiguous: it can mean "exactly these" or "things like these". Exact and only these items:
+  ```exact-list
+  - item A
+  - item B
+  ```
+  Kinds of things like these: `this/that/other-stuff/etc (or anything similar)`. (Joe, 2026-12-02)
 - **Talk to a model like a person, then tell it how to shape its output.** *Every prompt you write for an LLM:
   labelers, selectors, compressors, judges, drones, subagents.* An LLM approximates the mind whose writing it
   learned from, so address it as you'd brief a capable colleague: what we're doing, why it matters, the real
