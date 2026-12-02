@@ -1,4 +1,4 @@
-"""Tests for mega-fold.py — canon-map application, junk-term exclusion."""
+"""Tests for mega-replay.py — canon-map application, junk-term exclusion."""
 import json
 import os
 import sys
@@ -6,13 +6,13 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from fold import Graph, Lit, parse, tokenize, anns  # noqa: E402
+from replay import Graph, Lit, parse, tokenize, anns  # noqa: E402
 from merge import load  # noqa: E402
 import importlib
-mega_fold = importlib.import_module("mega-fold")
-apply_canon_map = mega_fold.apply_canon_map
-apply_exclude_terms = mega_fold.apply_exclude_terms
-load_exclude_terms = mega_fold.load_exclude_terms
+mega_replay = importlib.import_module("mega-replay")
+apply_canon_map = mega_replay.apply_canon_map
+apply_exclude_terms = mega_replay.apply_exclude_terms
+load_exclude_terms = mega_replay.load_exclude_terms
 
 
 def make_graph(src):

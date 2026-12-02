@@ -4,7 +4,7 @@
 Split is merge's cheaper sibling: where merge needed content hashes to
 decide identity, split needs no semantics at all — every useful slicing
 criterion is already queryable structure. This tool extracts a valid
-sub-log from a folded log:
+sub-log from a log:
 
   seeds     — from --query (spec 12 query syntax), --seed ids, or both
   expansion — --hops N over the profile's protected edge set
@@ -33,7 +33,7 @@ pair is a cover, not a partition).
 import argparse
 import sys
 
-from fold import Graph, parse, tokenize, sx, ANN_ORDER, _symbols
+from replay import Graph, parse, tokenize, sx, ANN_ORDER, _symbols
 from query import query_ids
 
 

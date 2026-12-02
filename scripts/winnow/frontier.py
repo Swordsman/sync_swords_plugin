@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""winnow frontier: what's still open in a folded graph (spec section 9).
+"""winnow frontier: what's still open in a replayed graph (spec section 9).
 
-A view of the graph fold.py builds. It lists every node that is
+A view of the graph replay.py builds. It lists every node that is
 unsettled or still in force, and nothing else:
 
     constraint  live                 still binding
@@ -19,7 +19,7 @@ Usage:
 """
 import sys
 
-from fold import load, flag_value
+from replay import load, flag_value
 
 OPEN = {
     "constraint": {"live"},
@@ -40,7 +40,7 @@ def render(g):
     ids = frontier_ids(g)
     lines = [g._payload_line(i) for i in ids]
     lines.append(f"; +{len(g.nodes) - len(ids)} nodes not open (claims, defs, "
-                 f"artifacts, settled items); digest.py or fold.py --snapshot "
+                 f"artifacts, settled items); digest.py or replay.py --snapshot "
                  f"for those")
     return "\n".join(lines)
 

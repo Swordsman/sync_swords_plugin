@@ -9,7 +9,7 @@ description: Map a long Claude session (or any chat log) so nothing is lost acro
 | part | state |
 |---|---|
 | `scripts/dsx.py` (DeepSeek client) | works: 36 tests. Costs in $ from usage x published rates, checked against the balance (measured once: calculated $0.036, balance dropped $0.04). Logs all I/O to `~/.dsx/io.jsonl`. Raises `MissedCacheError` when shared content isn't a prefix, or when an expected hit doesn't land; `accept_miss="reason"` overrides and logs the reason |
-| `scripts/pipeline.py` (turn maps, winnows, validation, fixes) | works: run on 3 compaction segments + a Gemini log, all valid under winnow's `fold.py` |
+| `scripts/pipeline.py` (turn maps, winnows, validation, fixes) | works: run on 3 compaction segments + a Gemini log, all valid under winnow's validation (then `fold.py`, now `check.py`) |
 | `scripts/stage2.py` (arcs, reconcile) | works: one run. The reconcile report needed human review: 3 of about 25 proposals were wrong and several stale |
 | `scripts/compaction_drop.py` (what a compaction dropped) | works: run once on a real compaction (s2: 166 items from 179 findings). Chains `compaction_check.py` (Jev scores + DeepSeek Flash thinking on), `agent_check.py` (message agents) and `merge_dropped.py` (dedup by id groups, Jev-checked, never reworded). 17 tests |
 | `scripts/msgagents.py` (message agents on the tree store) | works: 6 tests; one 571-agent broadcast, $0.39 at peak, cached prefix hit on every call after the first |

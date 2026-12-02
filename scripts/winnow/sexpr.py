@@ -7,7 +7,7 @@
     anns(tail)     -> {key: value} for the :key value pairs in a tail
 
 Nothing here knows about frames, statuses or graphs; that starts in
-fold.py.
+replay.py.
 """
 
 

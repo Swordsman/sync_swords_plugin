@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import digest  # noqa: E402
-from fold import Graph, parse, tokenize  # noqa: E402
+from replay import Graph, parse, tokenize  # noqa: E402
 from winnow import Resolver, extract_reaches, kebab, replay_client, run  # noqa: E402
 
 

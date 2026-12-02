@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from fold import Graph, parse, tokenize, sx  # noqa: E402
+from replay import Graph, parse, tokenize, sx  # noqa: E402
 from winnow import (GOAL_KNOBS, Normalizer, EXTRACTOR_SYSTEM,  # noqa: E402
                     NORMALIZER_SYSTEM, extract_forms,
                     extractor_system_for, normalizer_system_for,
@@ -144,7 +144,7 @@ class TestNormalizer(unittest.TestCase):
             '(term dbc :gloss "design by contract" :canon "Design_by_contract")'))
         self.assertEqual(ops[0][0], "term")
         self.assertEqual(ops[0][1], "dbc")
-        from fold import anns as _anns
+        from replay import anns as _anns
         ta = _anns(ops[0][2:])
         self.assertEqual(ta["canon"], "Design_by_contract")
         self.assertEqual(ta["gloss"], "design by contract")
@@ -156,8 +156,8 @@ class TestNormalizer(unittest.TestCase):
             '(term dbc :gloss "design by contract" :canon "Design_by_contract")'
             '(add (claim c1 (uses project dbc) :by user :src t1)))'))[0])
         ta = dict(zip(g.terms["dbc"][::2], g.terms["dbc"][1::2]))
-        # fold.py stores raw tail; anns() extracts it
-        from fold import anns as _anns
+        # replay.py stores raw tail; anns() extracts it
+        from replay import anns as _anns
         parsed = _anns(list(g.terms["dbc"]))
         self.assertEqual(parsed["canon"], "Design_by_contract")
 
@@ -574,7 +574,7 @@ class TestOrchestratorReplay(unittest.TestCase):
             self.assertEqual(g.nodes["q1"]["status"], "answered")
             self.assertIn(("answers", "d1", "q1"), g.edges)
             self.assertEqual(g.validate(), [])
-            # log itself must re-fold to the same graph
+            # log itself must replay to the same graph
             g2 = Graph()
             for form in parse(tokenize(open(op).read())):
                 if form[0] == "meta":

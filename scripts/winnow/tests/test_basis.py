@@ -7,7 +7,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import basis  # noqa: E402
-from fold import fold  # noqa: E402
+from replay import replay  # noqa: E402
 
 # c3 <- c2 <- c1: c1 needs c2, c2 needs c3 ("assuming c3, infer c2, ...")
 CHAIN = """
@@ -21,7 +21,7 @@ CHAIN = """
 
 
 def labels(src):
-    g = fold(src)
+    g = replay(src)
     return {nid: b.label for nid, b in basis.analyze(g).items()}, g
 
 
@@ -132,13 +132,13 @@ class TestLabels(unittest.TestCase):
                 lines.append(f"(add (claim {c} (layer {c}) :by user :src t1))")
                 lines += [f"(add (edge (depends {c} {p})))" for p in prev]
             prev = cur
-        g = fold("\n".join(lines) + ")")
+        g = replay("\n".join(lines) + ")")
         self.assertEqual(basis.analyze(g)[prev[0]].rests_on, {"c0"})
 
 
 class TestViews(unittest.TestCase):
     def test_rests_on_is_the_blast_radius(self):
-        g = fold(CHAIN + """
+        g = replay(CHAIN + """
         (delta :turn 2
           (add (decision d1 (keep raw-logs) :by user :src t2))
           (add (edge (motivates c1 d1))))""")
@@ -146,7 +146,7 @@ class TestViews(unittest.TestCase):
         self.assertEqual(basis.rests_on_closure(g, "d1"), set())
 
     def test_render_counts_and_undermined_filter(self):
-        g = fold(CHAIN + "(delta :turn 2 (update c3 :status corrected))")
+        g = replay(CHAIN + "(delta :turn 2 (update c3 :status corrected))")
         out = basis.render(g)
         self.assertIn("2 nodes with grounds: 0 hold, 0 pending, 2 undermined", out)
         self.assertIn("; c1 -> c2 -> c3: corrected", out)
@@ -184,14 +184,14 @@ TWO_ASSUMED = ASSUMED + """(delta :turn 2
 
 class TestAssumptions(unittest.TestCase):
     def test_conclusion_under_assumption_is_pending(self):
-        g = fold(ASSUMED)
+        g = replay(ASSUMED)
         b = basis.analyze(g)["c2"]
         self.assertEqual(b.label, "pending")
         self.assertEqual(b.causes["c1"], (("c2", "c1"), "pending", "assumed"))
         self.assertIn("  ; under: c1", basis.render(g))
 
     def test_confirming_assumption_makes_conclusion_hold(self):
-        g = fold(ASSUMED + "(delta :turn 2 (update c1 :status live))")
+        g = replay(ASSUMED + "(delta :turn 2 (update c1 :status live))")
         self.assertEqual(basis.analyze(g)["c2"].label, "holds")
         self.assertNotIn("under:", basis.render(g))
 
@@ -228,13 +228,13 @@ class TestAssumptions(unittest.TestCase):
             self.assertEqual(lab["d1"], want, reason)
 
     def test_term_level_implies_is_not_conditional(self):
-        g = fold("(delta :turn 1 (add (claim c1 (implies rain wet-ground) :by user :src t1)))")
+        g = replay("(delta :turn 1 (add (claim c1 (implies rain wet-ground) :by user :src t1)))")
         self.assertEqual(basis.analyze(g)["c1"].label, "holds")
         self.assertFalse(basis.has_grounds(g, "c1"))
         self.assertNotIn("(claim c1", basis.render(g))
 
     def test_conditional_over_missing_node_pending(self):
-        g = fold(ASSUMED + "(delta :turn 2 (add (claim c3 (implies c1 c9) :by user :src t2)))")
+        g = replay(ASSUMED + "(delta :turn 2 (add (claim c3 (implies c1 c9) :by user :src t2)))")
         b = basis.analyze(g)["c3"]
         self.assertEqual((b.label, b.causes["c3"][2]),
                          ("pending", "conditional over missing node c9"))
@@ -242,7 +242,7 @@ class TestAssumptions(unittest.TestCase):
         self.assertIn("(claim c3", basis.render(g))
 
     def test_rests_on_respects_discharge(self):
-        g = fold(ASSUMED + COND + D1_ON.format("c3"))
+        g = replay(ASSUMED + COND + D1_ON.format("c3"))
         self.assertEqual(basis.rests_on_closure(g, "c1"), {"c2"})
         self.assertEqual(basis.rests_on_closure(g, "c4"), {"c2", "c3", "d1"})
         self.assertIn("rested on by: c2\n", basis.render_node(g, "c1") + "\n")

@@ -15,11 +15,11 @@ Usage:
     python3 merge.py A.wno B.wno [C.wno ...] [--out merged.wno]
 
 Output is a valid .wno log (meta header + one all-adds delta at :turn 0),
-foldable by fold.py. Without --out it prints to stdout.
+replayable by replay.py. Without --out it prints to stdout.
 """
 import sys
 
-from fold import (Graph, Lit, parse, tokenize, sx, anns, ANN_ORDER,
+from replay import (Graph, Lit, parse, tokenize, sx, anns, ANN_ORDER,
                   FRAME_ORDER, parse_sig)
 
 ID_PREFIX = {"claim": "c", "decision": "d", "question": "q",
@@ -294,7 +294,7 @@ def main():
     if out:
         with open(out, "w") as f:
             f.write(text)
-        # sanity: the merged log must fold clean
+        # sanity: the merged log must replay and validate clean
         g = Graph()
         for form in parse(tokenize(text)):
             if form[0] == "meta":

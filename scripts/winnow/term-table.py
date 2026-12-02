@@ -6,13 +6,13 @@ Usage:
     python3 term-table.py runs/mega-sessions.wno
 
 Prints one line per term: term-id | gloss | aka | canon | sources
-When given a mega-fold output, also cross-references source files to
+When given a mega-replay output, also cross-references source files to
 show which original .wno each term came from.
 """
 import glob
 import sys
 
-from fold import Graph, Lit, parse, tokenize, anns
+from replay import Graph, Lit, parse, tokenize, anns
 
 
 def load_graph(path):

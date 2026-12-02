@@ -25,8 +25,13 @@ class TestParse(unittest.TestCase):
         tail = parse(tokenize('(x :status open :by user stray "lit")'))[0][1:]
         self.assertEqual(anns(tail), {"status": "open", "by": "user"})
 
-    def test_fold_reexports_the_reader(self):
-        import fold
+    def test_replay_reexports_the_reader(self):
+        import replay
+        self.assertIs(replay.parse, parse)
+        self.assertIs(replay.Lit, Lit)
+
+    def test_fold_shim_still_reexports_the_reader(self):
+        import fold   # deprecated name, kept one release
         self.assertIs(fold.parse, parse)
         self.assertIs(fold.Lit, Lit)
 

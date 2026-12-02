@@ -6,13 +6,13 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import merge  # noqa: E402
-from fold import (Lit, anns, arg_sort, fold, parse_sig, sig_misfit,
-                  sx)  # noqa: E402
+from replay import (Lit, anns, arg_sort, replay, parse_sig, sig_misfit,
+                    sx)  # noqa: E402
 from winnow import Normalizer, extract_forms  # noqa: E402
 
 
 def norm(src, text):
-    return Normalizer(fold(src)).normalize(extract_forms(text))
+    return Normalizer(replay(src)).normalize(extract_forms(text))
 
 
 def lines(ops):
@@ -55,12 +55,12 @@ class TestSigParse(unittest.TestCase):
 
 class TestFoldValidation(unittest.TestCase):
     def test_log_without_sig_unchanged(self):
-        g = fold("(delta :turn 1 (add (claim c1 (has a b) :by user :src t1)))")
+        g = replay("(delta :turn 1 (add (claim c1 (has a b) :by user :src t1)))")
         self.assertEqual(g.validate(), [])
         self.assertFalse(any("sig" in w for w in g.warnings))
 
     def test_misfit_warns_never_errors(self):
-        g = fold("""(delta :turn 1
+        g = replay("""(delta :turn 1
           (term causes :gloss "g" :sig (CAUSE EFFECT))
           (add (claim c1 (causes a b c) :by user :src t1)))""")
         self.assertEqual(g.validate(), [])
@@ -69,7 +69,7 @@ class TestFoldValidation(unittest.TestCase):
                             for w in g.warnings))
 
     def test_sig_checked_against_final_registry(self):
-        g = fold("""(delta :turn 1
+        g = replay("""(delta :turn 1
           (term causes :gloss "g")
           (add (claim c1 (causes a b c) :by user :src t1)))
           (delta :turn 2
@@ -79,7 +79,7 @@ class TestFoldValidation(unittest.TestCase):
                             for w in g.warnings))
 
     def test_malformed_sig_warns_and_untyped(self):
-        g = fold("""(delta :turn 1
+        g = replay("""(delta :turn 1
           (term r :gloss "g" :sig (cause))
           (add (claim c1 (r a b) :by user :src t1)))""")
         g.validate()
@@ -88,7 +88,7 @@ class TestFoldValidation(unittest.TestCase):
         self.assertFalse(any("sig mismatch" in w for w in g.warnings))
 
     def test_validate_twice_no_duplicates(self):
-        g = fold("""(delta :turn 1
+        g = replay("""(delta :turn 1
           (term causes :gloss "g" :sig (CAUSE EFFECT))
           (add (claim c1 (causes a b c) :by user :src t1)))""")
         g.validate()
@@ -97,7 +97,7 @@ class TestFoldValidation(unittest.TestCase):
                              for w in g.warnings), 1)
 
     def test_other_semantic_rep_skips(self):
-        g = fold("""(meta :semantic-rep "other-mode")
+        g = replay("""(meta :semantic-rep "other-mode")
           (delta :turn 1
             (term causes :gloss "g" :sig (CAUSE EFFECT))
             (add (claim c1 (causes a b c) :by user :src t1)))""")
@@ -108,7 +108,7 @@ class TestFoldValidation(unittest.TestCase):
         src = ("(delta :turn 1 "
                "(term fails :gloss \"bad thing\" "
                ":sig (THING KIND:termid)))")
-        g = fold(src)
+        g = replay(src)
         self.assertEqual(
             g.snapshot(),
             '(term fails :gloss "bad thing" :sig (THING KIND:termid))')
@@ -132,7 +132,7 @@ class TestNormalizerSig(unittest.TestCase):
         self.assertTrue(any(r.startswith("sig mismatch") for r in rej))
 
     def test_swaps_binary_when_only_swap_fits(self):
-        n = Normalizer(fold(self.FAILS))
+        n = Normalizer(replay(self.FAILS))
         ops, rej = n.normalize(extract_forms(
             "(add (claim x1 (fails timeout r1) :by user :src t1))"))
         self.assertEqual(rej, [])
@@ -150,7 +150,7 @@ class TestNormalizerSig(unittest.TestCase):
         self.assertEqual((ops, rej), ([], []))
 
     def test_no_swap_when_original_fits(self):
-        n = Normalizer(fold(self.CAUSES))
+        n = Normalizer(replay(self.CAUSES))
         ops, rej = n.normalize(extract_forms(
             "(add (claim x1 (causes b a) :by user :src t1))"))
         self.assertEqual(rej, [])
@@ -199,16 +199,16 @@ class TestNormalizerSig(unittest.TestCase):
 
 class TestMergeSig(unittest.TestCase):
     def test_adopt_sig(self):
-        a = fold("(delta :turn 0 (term causes :gloss \"g\"))")
-        b = fold("(delta :turn 0 (term causes :gloss \"g\" :sig (CAUSE EFFECT)))")
+        a = replay("(delta :turn 0 (term causes :gloss \"g\"))")
+        b = replay("(delta :turn 0 (term causes :gloss \"g\" :sig (CAUSE EFFECT)))")
         terms, _, _, _ = merge.merge([a, b])
         self.assertEqual(parse_sig(anns(list(terms["causes"]))["sig"]),
                          parse_sig(["CAUSE", "EFFECT"]))
         self.assertNotIn("sig", anns(list(a.terms["causes"])))
 
     def test_conflict_first_wins(self):
-        a = fold("(delta :turn 0 (term causes :gloss \"g\" :sig (CAUSE EFFECT)))")
-        b = fold("(delta :turn 0 (term causes :gloss \"g\" :sig (EFFECT CAUSE)))")
+        a = replay("(delta :turn 0 (term causes :gloss \"g\" :sig (CAUSE EFFECT)))")
+        b = replay("(delta :turn 0 (term causes :gloss \"g\" :sig (EFFECT CAUSE)))")
         conflicts = []
         terms, _, _, _ = merge.merge([a, b], conflicts)
         self.assertEqual(parse_sig(anns(list(terms["causes"]))["sig"]),
@@ -217,8 +217,8 @@ class TestMergeSig(unittest.TestCase):
         self.assertEqual(conflicts[0][0], "causes")
 
     def test_canon_join_conflict(self):
-        a = fold("(delta :turn 0 (term tid-a :canon \"X\" :sig (CAUSE EFFECT)))")
-        b = fold("(delta :turn 0 (term tid-b :canon \"X\" :sig (EFFECT CAUSE)))")
+        a = replay("(delta :turn 0 (term tid-a :canon \"X\" :sig (CAUSE EFFECT)))")
+        b = replay("(delta :turn 0 (term tid-b :canon \"X\" :sig (EFFECT CAUSE)))")
         conflicts = []
         terms, _, _, _ = merge.merge([a, b], conflicts)
         self.assertIn("tid-a", terms)

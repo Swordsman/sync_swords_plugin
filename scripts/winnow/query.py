@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""winnow query views over a folded graph: query, concepts, stale, hashes.
+"""winnow query views over a replayed graph: query, concepts, stale, hashes.
 
     query     nodes matching key=value criteria over
               (frame, status, term, by, src), in full
@@ -16,7 +16,7 @@ Usage:
 """
 import sys
 
-from fold import load, flag_value
+from replay import load, flag_value
 from sexpr import _symbols, anns
 
 

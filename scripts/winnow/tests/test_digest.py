@@ -6,7 +6,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import digest  # noqa: E402
 import frontier  # noqa: E402
-from fold import fold  # noqa: E402
+from replay import replay  # noqa: E402
 
 
 class TestTiers(unittest.TestCase):
@@ -22,13 +22,13 @@ class TestTiers(unittest.TestCase):
     """
 
     def test_fire_is_last_delta_touch_plus_hop(self):
-        fire, hot, warm, cold = digest.tiers(fold(self.SRC))
+        fire, hot, warm, cold = digest.tiers(replay(self.SRC))
         self.assertIn("c3", fire)
         self.assertIn("q1", fire)
         self.assertNotIn("c1", fire)
 
     def test_invariant_holds_dormant_neighbors_warm(self):
-        g = fold(self.SRC + """
+        g = replay(self.SRC + """
         (delta :turn 3
           (add (decision d1 (implement x y) :by user :src t3))
           (add (decision d2 (implement x z) :by user :src t3))
@@ -50,19 +50,19 @@ class TestTiers(unittest.TestCase):
     """
 
     def test_fire_hop_expansion(self):
-        fire, _, _, _ = digest.tiers(fold(self.HOP_SRC))   # default fire-hops 1
+        fire, _, _, _ = digest.tiers(replay(self.HOP_SRC))   # default fire-hops 1
         self.assertIn("c1", fire)       # touched (P1)
         self.assertIn("c2", fire)       # one hop from c1
 
     def test_profile_knobs_respected(self):
-        g = fold('(meta :profile (:tail 1 :fire-hops 0))' + self.HOP_SRC)
+        g = replay('(meta :profile (:tail 1 :fire-hops 0))' + self.HOP_SRC)
         fire, _, _, _ = digest.tiers(g)
         self.assertIn("c1", fire)       # touched
         self.assertNotIn("c2", fire)    # 0 hops: neighbors excluded
         self.assertEqual(g.profile["tail"], 1)
 
     def test_tiers_never_logged(self):
-        self.assertNotIn("fire", fold(self.SRC).snapshot())
+        self.assertNotIn("fire", replay(self.SRC).snapshot())
 
 
 class TestHotTier(unittest.TestCase):
@@ -77,21 +77,21 @@ class TestHotTier(unittest.TestCase):
     """
 
     def test_hot_is_frontier_plus_recent_tail(self):
-        g = fold(self.SRC)
+        g = replay(self.SRC)
         fire, hot, _, _ = digest.tiers(g)
         self.assertEqual(fire, {"q1"})
         self.assertEqual(set(hot), {"k1", "c1", "c2", "c3"})
         self.assertEqual(frontier.frontier_ids(g), ["k1", "q1"])
 
     def test_tail_length_is_the_profile_knob(self):
-        g = fold('(meta :profile (:tail 2))' + self.SRC)
+        g = replay('(meta :profile (:tail 2))' + self.SRC)
         _, hot, _, cold = digest.tiers(g)
         self.assertEqual(set(hot), {"k1", "c2", "c3"})
         self.assertIn("c1", cold)
         self.assertEqual(digest.tail_ids(g), ["c2", "c3"])
 
     def test_render_labels_hot_tier(self):
-        out = digest.render(fold(self.SRC))
+        out = digest.render(replay(self.SRC))
         self.assertIn("; --- hot: frontier + recent tail ---", out)
         self.assertIn("(claim c3 (has e f))", out)
 
@@ -105,7 +105,7 @@ class TestPromotion(unittest.TestCase):
     """
 
     def test_fold_never_ages_promotions(self):
-        g = fold(self.SRC)
+        g = replay(self.SRC)
         digest.promote(g, "d1")
         before = dict(g.promotions)
         g.apply(["delta", ":turn", "3"])
@@ -113,7 +113,7 @@ class TestPromotion(unittest.TestCase):
         self.assertIn("d1", digest.tiers(g)[0])
 
     def test_promote_prunes_expired_entries(self):
-        g = fold(self.SRC)
+        g = replay(self.SRC)
         digest.promote(g, "d1")
         for t in (3, 4):
             g.apply(["delta", ":turn", str(t)])

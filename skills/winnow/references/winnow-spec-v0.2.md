@@ -1,7 +1,7 @@
 # winnow v0.2
 
 **Streaming semantic distillation for AI conversations.**
-An s-expression delta protocol over a typed semantic graph. Extract while the conversation happens; the knowledge graph is a fold over the delta log.
+An s-expression delta protocol over a typed semantic graph. Extract while the conversation happens; the knowledge graph is the delta log replayed.
 
 Named for what it does: separate grain from chaff. Signal becomes nodes; noise never gets extracted.
 
@@ -15,13 +15,16 @@ Named for what it does: separate grain from chaff. Signal becomes nodes; noise n
 4. **Hardened procedure** (§9): bulk ingestion is a named high-stakes trigger; stance toward reference material is a first-class extraction target.
 5. Reference implementation moved out of the appendix into `fold.py`, extended with `--digest` (tiered window rendering).
 6. **Names fixed (2026-10-13).** "Fold" had come to mean three things. It now means only the replay; the frontier and the digest are named views, each with its own script (Files). The recency tail moved out of the frontier into the digest's hot tier.
+7. **"Fold" retired (2026-12-02).** Even narrowed, the word kept getting conflated with checking, because `fold.py` also validated. The replay is now called **replay** (`replay.py`), and validation is its own command, `check.py`. `fold.py` and `mega-fold.py` remain one release as deprecated shims.
 
-**Vocabulary.** Six words, one meaning each. Never call a view "the fold".
+**Vocabulary.** Eight words, one meaning each. Never call a view "the replay", and never call validation "the replay": checking is `check.py`.
 
 | Word | Means | Script |
 |---|---|---|
-| **fold** | replaying the delta log into the full graph: `graph = fold(empty, log)` (§7). Keeps every node, resolved and superseded ones included. | `fold.py` |
-| **snapshot** | the folded graph written out as canonical s-exprs (§7 compaction) | `fold.py --snapshot` |
+| **replay** | replaying the delta log into the full graph: `graph = replay(empty, log)` (§7). Keeps every node, resolved and superseded ones included. | `replay.py` |
+| **check** | validating a log: dangling references, undeclared terms, unknown ops, frames or edge types (errors); off-spec statuses and signature misfits (warnings) | `check.py` |
+| **snapshot** | the graph written out as canonical s-exprs (§7 compaction) | `replay.py --snapshot` |
+| **render** | a log or delta translated to plain English sentences, no model | `render.py` |
 | **frontier** | the view of what's still open: live constraints, proposed decisions, open questions, todo/doing/blocked actions, assumed claims (§9) | `frontier.py` |
 | **digest** | the tiered window a model sees: fire, hot (frontier + recent tail), warm stubs, cold count (§10). This is what the extractor gets. | `digest.py` |
 | **basis** | the view of what each conclusion rests on, through `depends` premises and `motivates` reasons, labeled holds / pending / undermined (§5 note). No scores. | `basis.py` |
@@ -48,10 +51,10 @@ Core loop:
 ```
 turns ──► extractor (loose) ──► normalizer (strict) ──► delta ──► log
                 ▲                                                 │
-                └──────────────── digest ◄──── fold ◄─────────────┘
+                └──────────────── digest ◄── replay ◄─────────────┘
 ```
 
-The extractor never sees the whole transcript or the whole graph — only the **digest** (§10) plus the new turns: the log is folded into the graph, and the digest renders the part of it that matters now. Context stays bounded no matter how long the conversation runs. That is the entire argument for streaming over batch: batch extraction degrades as input grows; winnow's per-step input is constant-ish. One-shot extraction of a whole conversation still works when its output goes through the fold check and a fix pass (§9). v0.1 handed the extractor the frontier plus a recent tail; v0.2's digest keeps both as its hot tier and adds fire, warm and cold around them.
+The extractor never sees the whole transcript or the whole graph — only the **digest** (§10) plus the new turns: the log is replayed into the graph, and the digest renders the part of it that matters now. Context stays bounded no matter how long the conversation runs. That is the entire argument for streaming over batch: batch extraction degrades as input grows; winnow's per-step input is constant-ish. One-shot extraction of a whole conversation still works when its output goes through the check (`check.py`) and a fix pass (§9). v0.1 handed the extractor the frontier plus a recent tail; v0.2's digest keeps both as its hot tier and adds fire, warm and cold around them.
 
 ---
 
@@ -129,7 +132,7 @@ Each registry entry for a relation records its **direction gloss**: as `:sig` wh
 (term fails :sig (THING KIND:termid))
 ```
 
-Sorts are the four `arg` alternatives of §8: `termid`, `id` (a node id), `string`, `number`. They join with `|` (`OWNER:id|termid`), and a bare role admits any arg. A slot is one symbol, with no spaces. A proposition is **well-typed** when its relation has a sig, it has exactly one arg per slot, and each arg is of a sort its slot admits. A relation without `:sig` is untyped (any arity, any args), and a relation whose arity varies stays untyped. Sigs are declared, never inferred from usage. No per-node typing result is ever logged (§6 graduation principle): fitness is checked by the normalizer before commit (R3) and reported by validation after the fold (§7). Of the seeded relations, `causes`, `maps-to` and `fails` carry the sigs above, and the normalizer declares them with those sigs on first committed use; the rest stay untyped until one is declared. To give an existing relation a sig, re-declare the term with `:sig`; the normalizer carries the rest of the entry forward. Retyping a relation that already has a different sig is a maintenance edit to the log, not something the live normalizer does.
+Sorts are the four `arg` alternatives of §8: `termid`, `id` (a node id), `string`, `number`. They join with `|` (`OWNER:id|termid`), and a bare role admits any arg. A slot is one symbol, with no spaces. A proposition is **well-typed** when its relation has a sig, it has exactly one arg per slot, and each arg is of a sort its slot admits. A relation without `:sig` is untyped (any arity, any args), and a relation whose arity varies stays untyped. Sigs are declared, never inferred from usage. No per-node typing result is ever logged (§6 graduation principle): fitness is checked by the normalizer before commit (R3) and reported by the check after the replay (§7). Of the seeded relations, `causes`, `maps-to` and `fails` carry the sigs above, and the normalizer declares them with those sigs on first committed use; the rest stay untyped until one is declared. To give an existing relation a sig, re-declare the term with `:sig`; the normalizer carries the rest of the entry forward. Retyping a relation that already has a different sig is a maintenance edit to the log, not something the live normalizer does.
 
 **Propositions** — the payload grammar:
 
@@ -164,7 +167,7 @@ Sorts are the four `arg` alternatives of §8: `termid`, `id` (a node id), `strin
 
 Naming: *kind*, not *mode* — §4 representation modes own that word. `outdated-state`, not `stale-state` — `query.py --stale` owns *stale*. `false-belief` keeps *assumption* free. The originally proposed names (`wrong-assumption`, `stale-state`) stay as aliases.
 
-Three worked examples, in snapshot form (one log; it folds to 15 nodes, 11 edges, 9 terms). A false belief, exposed by a correction: `c3` is the evidence and, by replacing `c2`, the repair; the explanation `c6` rests on the failure; the shared doc `r1` guards against a recurrence.
+Three worked examples, in snapshot form (one log; it replays to 15 nodes, 11 edges, 9 terms). A false belief, exposed by a correction: `c3` is the evidence and, by replacing `c2`, the repair; the explanation `c6` rests on the failure; the shared doc `r1` guards against a recurrence.
 
 ```lisp
 (claim c2 (excludes claude-docs-upload compressed-upload) :status corrected :by assistant :src t5)
@@ -206,9 +209,9 @@ A miscommunication over an overloaded word, with a guard that only makes sense i
 
 `trouble.py` on this log lists all three: every facet holds, except `c7`'s diagnosis, which is pending (hedged).
 
-**Representation modes.** Everything outside this section — frames, edges, delta ops, fold semantics, tiers — is representation-agnostic *transport*: it never inspects the inside of a proposition. What varies is the **term/relation identity scheme**: how surface forms map to canonical ids. v0.2 names this choice and declares it in the file header (§7) as `:semantic-rep "registry-v0.1"` — the alias-table registry defined in this section, and the only mode this spec defines. Files without a header are `registry-v0.1` by definition, so every v0.1 log is a valid v0.2 log. Future modes (anchor-relative embedding profiles, prime-decomposition schemes) swap the identity engine without touching transport; cross-mode equivalence needs converters and hash ids and is explicitly deferred — see §12.
+**Representation modes.** Everything outside this section — frames, edges, delta ops, replay semantics, tiers — is representation-agnostic *transport*: it never inspects the inside of a proposition. What varies is the **term/relation identity scheme**: how surface forms map to canonical ids. v0.2 names this choice and declares it in the file header (§7) as `:semantic-rep "registry-v0.1"` — the alias-table registry defined in this section, and the only mode this spec defines. Files without a header are `registry-v0.1` by definition, so every v0.1 log is a valid v0.2 log. Future modes (anchor-relative embedding profiles, prime-decomposition schemes) swap the identity engine without touching transport; cross-mode equivalence needs converters and hash ids and is explicitly deferred — see §12.
 
-Signature checking (`:sig`, R3) is part of the registry-v0.1 mode. Transport, the fold included, still never inspects a proposition.
+Signature checking (`:sig`, R3) is part of the registry-v0.1 mode. Transport, the replay included, still never inspects a proposition.
 
 ## 5. Edges (closed set)
 
@@ -263,11 +266,11 @@ Note: `about` is the one edge whose target may be a **term id** instead of a nod
 
 **Graduation principle.** Scalars belong to the map (extraction-process metadata: `:conf`); structure belongs to the territory (the semantic content). Express degree-of-resolution through structure — edges, decomposition, supersession — not continuous annotations on status. This keeps the §6 equivalence test decidable: two extractors either both emit an edge or they don't. A failure's lifecycle is structural too. Diagnosed, repaired and guarded are read from claims, edges and basis labels in the trouble view, never logged as statuses.
 
-**Equivalence test.** Two extractions of the same text are equivalent iff their folded graphs are isomorphic modulo id renaming. Procedure: canonical-sort nodes by `(frame, payload-string, src)`, canonical-sort edges after id-mapping, compare. This is the testable meaning of "collapses reliably to a single representation." Byte-identical output across different extractor models is not promised; canonical-form invariance given a shared registry is. Tier state (§10) is excluded from the test exactly as `:conf` is: derived, map-side, never part of the graph's identity.
+**Equivalence test.** Two extractions of the same text are equivalent iff their replayed graphs are isomorphic modulo id renaming. Procedure: canonical-sort nodes by `(frame, payload-string, src)`, canonical-sort edges after id-mapping, compare. This is the testable meaning of "collapses reliably to a single representation." Byte-identical output across different extractor models is not promised; canonical-form invariance given a shared registry is. Tier state (§10) is excluded from the test exactly as `:conf` is: derived, map-side, never part of the graph's identity.
 
 ## 7. Delta protocol
 
-The wire format. One `delta` per trigger; the graph is `fold(empty, log)`.
+The wire format. One `delta` per trigger; the graph is `replay(empty, log)`.
 
 **File header.** A log may open with a single `meta` form:
 
@@ -302,9 +305,9 @@ Every key is optional. A file with no header is a v0.1-legacy log and defaults t
   (del (edge (ETYPE SRC DST))))              ; single edge
 ```
 
-**Fold semantics (normative).** Folding the log yields the whole graph and nothing else; every reduced rendering of it (frontier §9, digest §10, query §12) is a view computed from the folded graph, never part of the fold.
+**Replay semantics (normative).** Replaying the log yields the whole graph and nothing else; every reduced rendering of it (frontier §9, digest §10, query §12) is a view computed from that graph, never part of the replay, and checking the log (`check.py`) is a separate step too.
 
-- `term` declares a registry entry. A later `term` with the same id replaces the entry whole (last declaration wins). The fold never inspects propositions. Checking them against `:sig` belongs to registry-v0.1: the normalizer does it before commit, and validation does it after the fold against the final registry. At validation a misfit or a malformed `:sig` is a warning, never an error, so logs written before a sig existed fold to the same graph.
+- `term` declares a registry entry. A later `term` with the same id replaces the entry whole (last declaration wins). The replay never inspects propositions. Checking them against `:sig` belongs to registry-v0.1: the normalizer does it before commit, and the check does it after the replay against the final registry. At validation a misfit or a malformed `:sig` is a warning, never an error, so logs written before a sig existed fold to the same graph.
 - `add` — insert; duplicate id is an error.
 - `update` — shallow-merge annotations onto existing node.
 - `supersede NEW OLD` — sets `OLD :status superseded`; `:conf` on the op lands as `:status-conf` on OLD; emits `(supersedes NEW OLD)`.
@@ -313,7 +316,7 @@ Every key is optional. A file with no header is a v0.1-legacy log and defaults t
 
 **Wire note — reach.** `(reach QUERY)` is an extractor-to-orchestrator request for material outside the current digest (§10.5). It travels on the same channel as deltas but is **never persisted to the log**; a log containing `reach` forms is invalid. Reach traffic is telemetry (§10.4) and lives in a sidecar if kept at all.
 
-**Compaction.** A snapshot is the folded graph serialized as canonical s-exprs — equivalently, the log compacted to pure adds. Log = archaeology, snapshot = current state; keep either or both (aimpack: diffs vs compact). Not to be confused with tier demotion (§10.3), which rewrites nothing — "compaction" is this section's word and means log rewriting only.
+**Compaction.** A snapshot is the replayed graph serialized as canonical s-exprs — equivalently, the log compacted to pure adds. Log = archaeology, snapshot = current state; keep either or both (aimpack: diffs vs compact). Not to be confused with tier demotion (§10.3), which rewrites nothing — "compaction" is this section's word and means log rewriting only.
 
 ## 8. Grammar (EBNF, informal)
 
@@ -360,7 +363,15 @@ comment   = ";" text-to-eol ;                     (* outside strings *)
 
 **Trigger policy.** Emit a delta every exchange by default; per turn when stakes are high (corrections landing, decisions freezing); on topic shift; on demand. The protocol is cadence-agnostic — deltas compose regardless. **Bulk ingestion is a named high-stakes trigger:** pasted documents, transcripts replayed in batch, multi-file dumps. Checkpoint per document — never per batch. A single conversation is one document, so a one-shot handoff of it (below) is per-document cadence, not batch. Batch cadence over bulk input reproduces exactly the degradation §1 predicts for batch extraction; this was observed empirically on winnow's own design-session transfer, where a 3-checkpoint pass over 9 documents dropped four design commitments that per-document cadence would have caught.
 
-**One-shot (the usual handoff):** paste the full spec and the entire conversation into one prompt, spec first so it caches, and ask for a winnow log as direct output. Streaming extraction is for live, in-flight use. Measured 2026-11-01 in session-map runs: DeepSeek's one-shot logs passed `fold.py` after mechanical repairs (an unclosed form; bare frames missing `add`) and one fix pass, where fold.py's report goes back to the model.
+**One-shot (the usual handoff):** paste the full spec and the entire conversation into one prompt, spec first so it caches, and ask for a winnow log as direct output. Streaming extraction is for live, in-flight use. Measured 2026-11-01 in session-map runs: DeepSeek's one-shot logs passed the check (`check.py`, then part of `fold.py`) after mechanical repairs (an unclosed form; bare frames missing `add`) and one fix pass, where the check's report goes back to the model.
+
+**Goals.** `--goal complete|balanced|lean` tunes extraction for the situation, default `balanced`. The log header records a non-balanced choice as `:profile (:goal lean)` (or `complete`); a log without `:goal` is `balanced`.
+
+| Goal | Keeps | Drops | Use when |
+|---|---|---|---|
+| `balanced` | today's defaults: commitments, corrections, requirements, open threads, stance payloads | restatements, phatic filler, supporting detail | ordinary live capture |
+| `lean` | commitments, decisions, constraints, corrections, open questions, actions | supporting claims, stance detail nodes, glosses on self-explanatory terms | token budget or time is tight and only the frontier must survive |
+| `complete` | the balanced set plus supporting claims, definitions and stance, one delta per turn | little; only phatic filler and true restatements | the record must stand alone for audit or handoff |
 
 **Frontier.** What's still open: all `live` constraints, `proposed` decisions, `open` questions, `todo`/`doing`/`blocked` actions and `assumed` claims, plus a count line for the rest. An `assumed` claim is an open thread until it flips to `live` or `retracted`. Other claims, defs and artifacts are statements, not open items, so they stay out however recent. The extractor doesn't get the frontier alone: it gets the digest (§10), whose hot tier is the frontier plus the last `:tail` live claims/defs. (Until 2026-10-13 the frontier carried that tail itself, as v0.1's "frontier digest" did.)
 
@@ -450,7 +461,7 @@ The **push interface** is a fast menu compiled when the delta lands: it renders 
 | **fire** | nodes the last exchange touched + forward projection (default one hop) | first, in full — all annotations | zero; in window |
 | **hot** | the frontier (§9: live constraints, proposed decisions, open questions, active actions, assumed claims) plus the recent tail (last `:tail` live claims/defs). Assumed claims are current state: on the frontier, they stay hot until they settle | payload lines | zero; in window |
 | **warm** | dormant nodes edge-held by a fire/hot resident (§10.2) | stubs | one widening query |
-| **cold** | everything else | count only | fold-replay of the log |
+| **cold** | everything else | count only | replay of the log |
 
 Tier state is a **pure function of the log and the cooling profile**. It is never logged, and it is excluded from the §6 equivalence test exactly as `:conf` is — tiers are map, not territory (graduation principle). Two implementations running different profiles disagree about temperature and agree about every node and edge.
 
@@ -479,7 +490,7 @@ Promotion triggers:
 | **P2** | a new edge lands incident to the node | both endpoints → fire |
 | **P3** | a `reach` query resolves to the node | node → fire with a transient TTL (profile knob): promoted-by-reference cools again after N deltas unless touched |
 
-Cross-session promotion is P1/P2 across folded logs: when logs merge, an edge landing across the seam pulls the far cluster warm exactly as it would inside one log.
+Cross-session promotion is P1/P2 across logs: when logs merge, an edge landing across the seam pulls the far cluster warm exactly as it would inside one log.
 
 ### 10.4 Cooling profiles
 
@@ -505,8 +516,8 @@ When an incoming message references something, resolution walks down the rungs; 
 |---|---|---|---|
 | 0 | fire | already rendered, in full | none |
 | 1 | hot | already rendered | none |
-| 2 | warm | widening query around the stub: base, base², base³ nodes (default 3-9-27) | cheap; `fold --upto` prefix replay covers cached contracts today |
-| 3 | cold | fold-replay of log segments | bounded but real |
+| 2 | warm | widening query around the stub: base, base², base³ nodes (default 3-9-27) | cheap; `replay --upto` prefix replay covers cached contracts today |
+| 3 | cold | replay of log segments | bounded but real |
 | 4 | global KB | time-independent cross-conversation store; v0.2 specs the **query interface only** — construction deferred to hash-id future work (§12) | external |
 | 5 | **honest miss** | unresolvable reference becomes an `open` question addressed to the human — never a fabricated referent | one turn |
 
@@ -710,7 +721,7 @@ One more shape-level read: **zero `action` nodes** across the whole graph. Nothi
 
 ### Test run
 
-`python3 fold.py demo-deltas.wno` — output verbatim:
+`python3 replay.py demo-deltas.wno` — output verbatim:
 
 ```
 deltas applied : 5
@@ -724,12 +735,19 @@ terms          : 7
   claim       23   (corrected=1 live=22)
   edge types     about=10 answers=3 contradicts=1 motivates=3 refines=1 supersedes=2 supports=5
 snapshot size  : 4465 chars (~1116 tokens)
+```
+
+`python3 check.py demo-deltas.wno` — output verbatim (exit status 0):
+
+```
+gaps           : 1 undeclared term(s), 0 dangling ref(s)
+  terms  : super-root
 validation     : OK
 ```
 
 `python3 trouble.py demo-deltas.wno` finds no failures and one symptom: `c17` corrected (last changed t8), challenged by `c19`.
 
-### Canonical snapshot (folded graph)
+### Canonical snapshot (replayed graph)
 
 The log compacted to current state — this, plus the transcript pointer, replaces the transcript for downstream use:
 
@@ -814,7 +832,7 @@ The log compacted to current state — this, plus the transcript pointer, replac
 | Snapshot | 37 nodes, 25 edges, 7 terms ≈ 1,116 tokens (measured) |
 | Extractor working context per step | digest ≈ 330–690 tokens across the five deltas (≈ 460 entering turn 8) + new turns |
 
-Roughly 2× on raw tokens — and this corpus is close to worst case: dense design dialogue with almost no filler. Chatty transcripts compress far harder, and the ratio improves monotonically with length as restatements dedup. The real wins are orthogonal to ratio anyway: the snapshot is **queryable** (live constraints? open questions? who asserted what?), **foldable** (any prefix of the log is a valid earlier state), and the per-step extraction context is **bounded** where batch context grows without limit.
+Roughly 2× on raw tokens — and this corpus is close to worst case: dense design dialogue with almost no filler. Chatty transcripts compress far harder, and the ratio improves monotonically with length as restatements dedup. The real wins are orthogonal to ratio anyway: the snapshot is **queryable** (live constraints? open questions? who asserted what?), **replayable** (any prefix of the log is a valid earlier state), and the per-step extraction context is **bounded** where batch context grows without limit.
 
 What got dropped, by category:
 
@@ -835,7 +853,7 @@ Every dropped item is either reconstructible from surviving nodes or carried no 
 - **Representation modes beyond registry.** The §4/§7 mode declaration reserves the seam: transport never inspects proposition internals, so the term-identity engine is swappable. Anchor-relative embedding profiles (UEL) are the planned second mode — synonym collapse by geometry instead of lookup. Prime-decomposition schemes (NSM-style) and predicate-calculus schemes (Lojban-style) are conceivable third-party modes. Cross-mode equivalence requires converters through a shared canonical form plus hash ids, and every converter's fidelity limits must be documented; none of this is specified until a second mode actually exists. PRH scale-dependency implies a model-size floor for a geometric canonicalizer; below it, expect alias-table quality anyway.
 - **Profile learning loop.** §10.4 names reach telemetry as the tuning signal but does not spec the update rule. Deliberate: ship static profiles first, measure, then decide whether learning is per-deployment batch analysis or online adjustment.
 - **USG bridge.** Winnow captures conversation-level semantics; its propositions are a plausible lowering source toward interaction-combinator structure. Winnow as the conversational front end, USG as the computational back end.
-- **Batch is a special case.** Replaying a stored transcript through the identical loop *is* the decompilation pipeline — streaming subsumes batch, with bounded per-step context where one-shot batch degrades; the one-shot handoff (§9) relies on the fold check and a fix pass to catch that. The §9 bulk-ingestion trigger is the operational corollary: per-document checkpointing is mandatory, not advisory.
+- **Batch is a special case.** Replaying a stored transcript through the identical loop *is* the decompilation pipeline — streaming subsumes batch, with bounded per-step context where one-shot batch degrades; the one-shot handoff (§9) relies on the check and a fix pass to catch that. The §9 bulk-ingestion trigger is the operational corollary: per-document checkpointing is mandatory, not advisory.
 - **Query layer.** The frontier is one canned view; a trivial query language over `(frame, status, term, :by, :src)` falls out of the data model for free. The §10.5 ladder's rung-2 widening query is the second canned view; a general query surface subsumes both. `term=fails` lists failures; `term=KIND` lists one kind.
 - **Failure kinds are seeded, not closed.** If live runs mint near-duplicate kinds, or use `fails` for standing limitations, close the kind list (a §4 change) and have the normalizer reject unseeded kinds. The trouble view reads payload internals (the `fails` head), so like `query term=` it is specific to registry-v0.1; another representation mode needs its own relation identity for it.
 
@@ -843,9 +861,12 @@ Every dropped item is either reconstructible from surviving nodes or carried no 
 
 - `winnow-spec-v0.2.md` — this document
 - `demo-deltas.wno` — the demo extraction (§11), runnable
-- `wno.py` — front door: `python3 wno.py fold|frontier|digest|basis|query|trouble|extract|merge|split|mega-fold|term-table ...`
+- `wno.py` — front door: `python3 wno.py replay|check|render|frontier|digest|basis|query|trouble|extract|merge|split|mega-replay|term-table ...` (`fold` and `mega-fold` still dispatch for one release)
 - `sexpr.py` — the s-expression reader/printer every script shares
-- `fold.py` — the fold: log → graph, validation, stats; `python3 fold.py LOG.wno [--snapshot] [--upto N] [--yield-curve]`
+- `replay.py` — the replay: log → graph, stats; `python3 replay.py LOG.wno [--snapshot] [--upto N] [--yield-curve]`
+- `check.py` — the check: validation report, exit 1 on errors; `python3 check.py LOG.wno [--upto N]`
+- `fold.py`, `mega-fold.py` — deprecated shims for one release (`fold.py` prints replay's stats plus check's report, as before)
+- `render.py` — plain-English rendering of a log, delta or frontier, no model; `python3 render.py LOG.wno [--upto N] [--last K] [--view deltas|frontier] [--speak]` (`--speak` drops ids and symbols)
 - `frontier.py` — the frontier view; `python3 frontier.py LOG.wno [--upto N]`
 - `digest.py` — tiers and the digest; `python3 digest.py LOG.wno [--upto N]`
 - `basis.py` — the basis view; `python3 basis.py LOG.wno [--undermined | --node ID | --rests-on ID]`
@@ -853,9 +874,9 @@ Every dropped item is either reconstructible from surviving nodes or carried no 
 - `trouble.py` — the trouble view; `python3 trouble.py LOG.wno [--upto N] [--unrepaired] [--kind KIND]`
 - `winnow.py` — reference orchestrator for the §9 loop (extractor → normalizer → optional checker → delta → log); backends: Anthropic SDK, `claude -p` subagent, DeepSeek (`ds` or its Anthropic-compatible API)
 - `docs/hash-ids.md` — content-hash id design (v0.3 direction for §12's merge/KB items)
-- `tests/` — unit tests pinning fold semantics, the frontier, tier computation and the digest, the query views, normalizer enforcement, failures (the trouble view and R13), suppositions (basis discharge and R14), and relation signatures (`:sig`)
+- `tests/` — unit tests pinning replay semantics, the check, the frontier, tier computation and the digest, the query views, normalizer enforcement, failures (the trouble view and R13), suppositions (basis discharge and R14), and relation signatures (`:sig`)
 - Session handoffs — design-session transfer logs (winnow self-extractions; provenance for v0.2 decisions), stored in the Session Records doc rather than the repo; see CLAUDE.md
 
 ## Appendix — reference implementation
 
-The reference implementation lives at the repo root (zero dependencies), one script per job, rather than embedded here — an embedded copy is a second source of truth waiting to drift, which is the exact failure mode this project exists to prevent. `sexpr.py` reads and prints s-expressions. `fold.py` is the fold: parse, replay, validation, canonical snapshot (`--snapshot`), stats, and prefix replay (`--upto N`, the rung-2 mechanism). `frontier.py` renders the frontier (§9). `digest.py` computes tiers per §10 and renders the digest: fire = last-delta touch set plus live P3 promotions, expanded `:fire-hops`; hot = frontier plus the recent tail; warm = invariant-held dormants; cold = the rest. The demotion invariant and cooling-profile knobs are implemented as specified. Promotion TTLs (P3) live in `digest.py` (`promote`), stored as expiry indices the fold never touches. `query.py` holds the query layer, concepts, stale and hashes views. `trouble.py` holds the failure vocabulary (`FAILURE_KINDS`) that the normalizer imports, and the trouble view over basis labels. Reach handling and the §10.5 resolution ladder live in the orchestrator (`winnow.py`, `Resolver`) — procedural rungs 0–4 and honest miss. Cross-log merge on content-hash join keys is `merge.py` (design: `docs/hash-ids.md`). `wno.py` dispatches to all of them; `fold.py`'s old view flags forward to the view scripts for one release.
+The reference implementation lives at the repo root (zero dependencies), one script per job, rather than embedded here — an embedded copy is a second source of truth waiting to drift, which is the exact failure mode this project exists to prevent. `sexpr.py` reads and prints s-expressions. `replay.py` is the replay: parse, apply deltas, canonical snapshot (`--snapshot`), stats, and prefix replay (`--upto N`, the rung-2 mechanism). `frontier.py` renders the frontier (§9). `digest.py` computes tiers per §10 and renders the digest: fire = last-delta touch set plus live P3 promotions, expanded `:fire-hops`; hot = frontier plus the recent tail; warm = invariant-held dormants; cold = the rest. The demotion invariant and cooling-profile knobs are implemented as specified. Promotion TTLs (P3) live in `digest.py` (`promote`), stored as expiry indices the replay never touches. `query.py` holds the query layer, concepts, stale and hashes views. `trouble.py` holds the failure vocabulary (`FAILURE_KINDS`) that the normalizer imports, and the trouble view over basis labels. Reach handling and the §10.5 resolution ladder live in the orchestrator (`winnow.py`, `Resolver`) — procedural rungs 0–4 and honest miss. Cross-log merge on content-hash join keys is `merge.py` (design: `docs/hash-ids.md`). `check.py` is validation. `wno.py` dispatches to all of them; the deprecated `fold.py` keeps its old view flags, forwarding to the view scripts, for one release.
