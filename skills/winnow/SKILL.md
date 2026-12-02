@@ -1,6 +1,6 @@
 ---
 name: winnow
-description: "Streaming semantic extraction for AI conversations. An s-expression delta protocol over a typed semantic graph — extract while the conversation happens; folding the log yields the full graph, the frontier view lists what's still open, and the digest view grades the graph into fire/hot/warm/cold tiers to make the bounded window a model actually sees. Use when maintaining a persistent semantic record of a conversation, extracting structured knowledge from dialogue, or when context window pressure demands bounded-context extraction instead of batch processing. Spec: https://github.com/swordsman/winnow"
+description: "Streaming semantic extraction for AI conversations. An s-expression delta protocol over a typed semantic graph — extract while the conversation happens; replaying the log yields the full graph, check validates it, the frontier view lists what's still open, and the digest view grades the graph into fire/hot/warm/cold tiers to make the bounded window a model actually sees. Use when maintaining a persistent semantic record of a conversation, extracting structured knowledge from dialogue, or when context window pressure demands bounded-context extraction instead of batch processing. Spec: https://github.com/swordsman/winnow"
 ---
 
 # winnow v0.2
@@ -8,12 +8,13 @@ description: "Streaming semantic extraction for AI conversations. An s-expressio
 **Streaming semantic extraction for AI conversations.**
 An s-expression delta protocol over a typed semantic graph. Extract while the conversation happens; the delta log *is* the graph.
 
-**Vocabulary.** Four words, one meaning each. Never call a view "the fold".
+**Vocabulary.** One meaning per word. "Fold" is retired (2026-12-02): it kept getting conflated with the views and with checking; `fold.py` and `mega-fold.py` remain one release as shims.
 
 | Word | Means | Script |
 |---|---|---|
-| **fold** | replaying the delta log into the full graph: `graph = fold(empty, log)`. Keeps every node, resolved ones included. | `fold.py` |
-| **snapshot** | the folded graph written out as canonical s-exprs | `fold.py --snapshot` |
+| **replay** | replaying the delta log into the full graph: `graph = replay(empty, log)`. Keeps every node, resolved ones included. | `replay.py` |
+| **check** | validating a log: dangling refs, undeclared terms, unknown ops (errors, exit 1); off-spec statuses, sig misfits (warnings) | `check.py` |
+| **snapshot** | the graph written out as canonical s-exprs | `replay.py --snapshot` |
 | **frontier** | the view of what's still open: live constraints, proposed decisions, open questions, todo/doing/blocked actions | `frontier.py` |
 | **render** | a log or delta translated to plain English sentences, no model | render.py |
 | **digest** | the tiered window a model sees: fire, hot (frontier + recent tail), warm stubs, cold count. The extractor gets this. | `digest.py` |
@@ -33,10 +34,10 @@ Core loop:
 ```
 turns -> extractor (loose) -> normalizer (strict) -> delta -> log
                ^                                              |
-               +---------------- digest <---- fold <---------+
+               +---------------- digest <-- replay <----------+
 ```
 
-The extractor never sees the whole transcript or the whole graph — only the digest plus new turns: the log is folded into the graph, and the digest renders the part that matters now. Context stays bounded regardless of conversation length.
+The extractor never sees the whole transcript or the whole graph — only the digest plus new turns: the log is replayed into the graph, and the digest renders the part that matters now. Context stays bounded regardless of conversation length.
 
 ## Frames (closed set of 8)
 
@@ -83,7 +84,7 @@ Delta ops: `add` inserts, `update` shallow-merges annotations, `supersede` sets 
 
 `:receives` lists the ancestor logs this one inherits terms or context from, so a loader can spot a missing ancestor before trusting the graph. A term entry may carry `:canon "Wikipedia_title"` as a join key for cross-log merge. `(reach QUERY)` is an extractor request on the wire and is never written to a log.
 
-**Comments carry nothing.** fold, merge and mega-fold drop `;` comments. Put content in nodes, edges and string literals. A comment may only repeat what the graph already holds.
+**Comments carry nothing.** replay, merge and mega-replay drop `;` comments. Put content in nodes, edges and string literals. A comment may only repeat what the graph already holds.
 
 ## Annotations
 
@@ -97,7 +98,7 @@ Same meaning -> same form. Terms -> canonical ids (R1), one proposition per node
 
 **Trigger policy:** emit a delta every exchange by default; per turn when stakes are high. Bulk ingestion: checkpoint per document, never per batch.
 
-**One-shot (the usual handoff):** paste the full spec and the entire conversation into one prompt, spec first so it caches, and ask for a winnow log as direct output. Streaming extraction is for live, in-flight use. Measured 2026-11-01 in session-map runs: DeepSeek's one-shot logs passed `fold.py` after mechanical repairs (an unclosed form; bare frames missing `add`) and one fix pass, where fold.py's report goes back to the model.
+**One-shot (the usual handoff):** paste the full spec and the entire conversation into one prompt, spec first so it caches, and ask for a winnow log as direct output. Streaming extraction is for live, in-flight use. Measured 2026-11-01 in session-map runs: DeepSeek's one-shot logs passed the check (`check.py`, then part of `fold.py`) after mechanical repairs (an unclosed form; bare frames missing `add`) and one fix pass, where the check's report goes back to the model.
 
 **Signal policy:** never extract phatic content, filler, restatements, hedging-as-texture, meta-chatter. Stance toward reference material is a first-class extraction target.
 
@@ -134,13 +135,13 @@ Thinking effort defaults per `--goal` (max for balanced/complete, low for lean);
 
 ## Tiers — the digest (v0.2)
 
-The digest grades every node in the folded graph by how accessible it needs to be right now. The result is a subset — the immediate context window — not the graph itself. Nothing in the log is ever forgotten; tiers grade how expensive it is to bring back.
+The digest grades every node in the graph by how accessible it needs to be right now. The result is a subset — the immediate context window — not the graph itself. Nothing in the log is ever forgotten; tiers grade how expensive it is to bring back.
 
 Four tiers: **fire** (last exchange + forward projection, full rendering), **hot** (the frontier plus the recent tail of live claims/defs), **warm** (dormant nodes edge-held by a fire/hot resident, stub rendering), **cold** (everything else, count only).
 
 **Demotion invariant:** a node demotes only while no resident node holds an incident edge to it. Clusters detach as units — temperature is a graph property, not per-node scores.
 
-**Resolution ladder:** fire (0) -> hot (1) -> warm widening (2) -> cold fold-replay (3) -> global KB (4) -> honest miss as open question (5). Most messages resolve at rungs 0-1 with zero added latency.
+**Resolution ladder:** fire (0) -> hot (1) -> warm widening (2) -> cold replay (3) -> global KB (4) -> honest miss as open question (5). Most messages resolve at rungs 0-1 with zero added latency.
 
 ## Files
 
@@ -148,9 +149,11 @@ Code, data and tests are in `${CLAUDE_PLUGIN_ROOT}/scripts/winnow/`. Docs are in
 
 | File | What |
 |---|---|
-| `wno.py` | Front door: `wno.py fold\|frontier\|digest\|query\|extract\|merge\|split\|mega-fold\|term-table` |
+| `wno.py` | Front door: `wno.py replay\|check\|render\|frontier\|digest\|query\|extract\|merge\|split\|mega-replay\|term-table` |
 | `sexpr.py` | s-expression reader/printer every script shares |
-| `fold.py` | The fold: log → full graph; validation, snapshot, stats, yield curve |
+| `replay.py` | The replay: log → full graph; snapshot, stats, yield curve |
+| `check.py` | Validation report; exit 1 on errors |
+| `fold.py`, `mega-fold.py` | Deprecated names, kept one release |
 | `frontier.py` | Frontier view: what's still open |
 | `render.py` | Plain-English rendering of a log or frontier; `--speak` drops ids and symbols |
 | `digest.py` | Tiers and the digest, the window the extractor sees |
@@ -159,10 +162,10 @@ Code, data and tests are in `${CLAUDE_PLUGIN_ROOT}/scripts/winnow/`. Docs are in
 | `winnow.py` | Extraction orchestrator for the core loop, with the resolution ladder |
 | `merge.py` | Cross-log merge on content-hash join keys |
 | `split.py` | Cuts a valid sub-log out of a log by query, seed ids and hops |
-| `mega-fold.py` | Merges every `.wno` under the current directory, folds the result, reports overlap |
+| `mega-replay.py` | Merges every `.wno` under the current directory, replays the result, reports overlap |
 | `term-table.py` | Prints a log's term registry as a table, with the files each term came from |
 | `ds` | DeepSeek CLI. winnow.py's `deepseek` backend runs it from its own directory |
-| `canon-map.json`, `junk-terms.json` | mega-fold inputs: external canon anchors, extraction-noise terms |
+| `canon-map.json`, `junk-terms.json` | mega-replay inputs: external canon anchors, extraction-noise terms |
 | `demo-deltas.wno` | The spec's demo extraction (§11). The tests read it |
 | `tests/` | Unit tests |
 | `references/winnow-spec-v0.2.md` | Full spec |
@@ -171,9 +174,10 @@ Code, data and tests are in `${CLAUDE_PLUGIN_ROOT}/scripts/winnow/`. Docs are in
 
 ```bash
 W=${CLAUDE_PLUGIN_ROOT}/scripts/winnow
-python3 $W/wno.py fold LOG.wno                # the fold: stats + validation
-python3 $W/wno.py fold LOG.wno --snapshot     # also print the snapshot (full graph)
-python3 $W/wno.py fold LOG.wno --yield-curve  # per-delta metrics (TSV)
+python3 $W/wno.py replay LOG.wno              # the replay: stats
+python3 $W/wno.py check LOG.wno               # validation; exit 1 on errors
+python3 $W/wno.py replay LOG.wno --snapshot   # also print the snapshot (full graph)
+python3 $W/wno.py replay LOG.wno --yield-curve  # per-delta metrics (TSV)
 python3 $W/wno.py frontier LOG.wno            # what's still open
 python3 $W/wno.py render LOG.wno              # plain-English sentences for a log or frontier
 python3 $W/wno.py digest LOG.wno              # the tiered window the extractor sees
@@ -187,9 +191,9 @@ python3 $W/wno.py query LOG.wno --stale N     # open/proposed/doing nodes untouc
 python3 $W/wno.py extract transcript.txt --out log.wno --backend deepseek  # winnow.py; or anthropic, deepseek-anthropic
 python3 $W/wno.py merge A.wno B.wno --out merged.wno
 python3 $W/wno.py split LOG.wno --seed d3,q2 --hops 2 --out topic.wno
-python3 $W/wno.py mega-fold --canon-map $W/canon-map.json --exclude-terms $W/junk-terms.json
+python3 $W/wno.py mega-replay --canon-map $W/canon-map.json --exclude-terms $W/junk-terms.json
 python3 $W/wno.py term-table merged.wno
 python3 -m unittest discover -s $W/tests
 ```
 
-Each command is also its own script (`python3 $W/frontier.py LOG.wno`). `fold.py`'s old view flags (`--frontier`, `--digest`, `--query`, ...) still work for one release, with a deprecation note. A clean fold reports `validation : OK` and prints no `status warnings` line. winnow.py reads transcripts where each turn opens with a `[tN speaker]` header line, e.g. `[t1 user]`. Its other flags are `--goal complete|balanced|lean`, `--per-turn`, `--seed PRIOR.wno`, `--replay FIXTURE` (offline), `--no-llm-normalizer`, `--global-kb MEGA.wno` and `--re2`. The `anthropic` backend needs the `anthropic` package; `deepseek` needs `DEEPSEEK_API_KEY` and the `openai` package (see `references/ds-guide.md`). `ds -m flash` is DeepSeek-V4.1-Flash; `--think off|low|high|max` sets thinking effort (default per `--goal`: max for balanced/complete, low for lean).
+Each command is also its own script (`python3 $W/frontier.py LOG.wno`). The deprecated `fold.py` keeps its old view flags (`--frontier`, `--digest`, `--query`, ...) for one release, with a deprecation note. A clean check reports `validation : OK`, prints no `warnings` line, and exits 0. winnow.py reads transcripts where each turn opens with a `[tN speaker]` header line, e.g. `[t1 user]`. Its other flags are `--goal complete|balanced|lean`, `--per-turn`, `--seed PRIOR.wno`, `--replay FIXTURE` (offline), `--no-llm-normalizer`, `--global-kb MEGA.wno` and `--re2`. The `anthropic` backend needs the `anthropic` package; `deepseek` needs `DEEPSEEK_API_KEY` and the `openai` package (see `references/ds-guide.md`). `ds -m flash` is DeepSeek-V4.1-Flash; `--think off|low|high|max` sets thinking effort (default per `--goal`: max for balanced/complete, low for lean).

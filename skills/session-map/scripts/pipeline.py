@@ -17,7 +17,7 @@ import paths  # noqa: E402
 
 PLUGIN = paths.PLUGIN   # was the synced install path, which moves when the plugin re-syncs (2026-11-05)
 SPEC = (PLUGIN / "skills/winnow/references/winnow-spec-v0.2.md").read_text()
-FOLD = PLUGIN / "scripts/winnow/fold.py"
+CHECK = PLUGIN / "scripts/winnow/check.py"   # winnow validation (was fold.py)
 SEGMENTS = ("s1", "s2", "s3", "gemini")
 OUT = ROOT / "out"
 
@@ -95,18 +95,18 @@ def repair(text: str) -> tuple[str, dict[str, int]]:
     return "".join(out), report
 
 
-FIX_TASK = ("fold.py, the reference validator, reported the problems below for the log you wrote above. Output the "
+FIX_TASK = ("check.py, the reference validator, reported the problems below for the log you wrote above. Output the "
             "corrected complete log, fixing every problem within the spec's closed sets. Output only the log.")
 
 
 def fix(segment: str) -> None:
     """Send semantic validation problems back to the model; the original prompt is the cached prefix."""
     path = OUT / f"{segment}.wno"
-    problems = subprocess.run([sys.executable, str(FOLD), str(path)], capture_output=True, text=True).stdout
+    problems = subprocess.run([sys.executable, str(CHECK), str(path)], capture_output=True, text=True).stdout
     if "validation     : OK" in problems:
         return
     prompt = (head(segment) + turn_list_for(segment) + WINNOW_TASK
-              + "\n\n<your-log>\n" + path.read_text() + "\n</your-log>\n\n" + problems[problems.find("validation"):]
+              + "\n\n<your-log>\n" + path.read_text() + "\n</your-log>\n\n" + problems   # the whole report: gaps included
               + "\n\n" + FIX_TASK)
     path.with_suffix(".wno.raw").unlink(missing_ok=True)
     dsx.call(prompt, path, model="pro", thinking="max")
@@ -145,8 +145,8 @@ def validate(segment: str) -> None:
     fixed, report = repair(raw.read_text())
     path.write_text(fixed)
     print(f"== {segment}: repairs {report}")
-    result = subprocess.run([sys.executable, str(FOLD), str(path)], capture_output=True, text=True)
-    print((result.stdout + result.stderr)[-1500:])
+    result = subprocess.run([sys.executable, str(CHECK), str(path)], capture_output=True, text=True)
+    print(result.stdout + result.stderr)   # the whole report, never a tail
 
 
 def main() -> None:

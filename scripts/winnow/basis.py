@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """winnow basis: what each conclusion rests on, and whether that still holds.
 
-A view over the folded graph, built on logic, not scores: "assuming X, we
+A view over the replayed graph, built on logic, not scores: "assuming X, we
 infer Y, so Y holds so long as X holds." Two edge types are read as
 grounds, with different logic:
 
@@ -47,7 +47,7 @@ Usage:
 import re
 import sys
 
-from fold import load, flag_value, Lit
+from replay import load, flag_value, Lit
 
 REJECTED = {"corrected", "retracted", "superseded", "abandoned", "dropped",
             "relaxed", "retired", "deprecated"}

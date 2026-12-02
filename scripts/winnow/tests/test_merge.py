@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from fold import Graph, parse, tokenize  # noqa: E402
+from replay import Graph, parse, tokenize  # noqa: E402
 from merge import merge, render, load  # noqa: E402
 
 

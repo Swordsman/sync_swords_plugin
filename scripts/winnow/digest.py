@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """winnow digest: the tiered window a model sees (spec section 10).
 
-A view of the graph fold.py builds, graded by how accessible each node
+A view of the graph replay.py builds, graded by how accessible each node
 needs to be right now:
 
     fire   what the last delta touched, plus `:fire-hops` of projection,
@@ -21,7 +21,7 @@ Usage:
 import sys
 
 import frontier
-from fold import ETYPES, load, flag_value
+from replay import ETYPES, load, flag_value
 
 
 def tail_ids(g):

@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import basis  # noqa: E402
 import trouble  # noqa: E402
-from fold import fold, sx  # noqa: E402
+from replay import replay, sx  # noqa: E402
 from winnow import Normalizer, extract_forms, EXTRACTOR_SYSTEM, \
     NORMALIZER_SYSTEM  # noqa: E402
 
@@ -35,13 +35,13 @@ UPLOADS = """
 
 
 def view(src):
-    g = fold(src)
+    g = replay(src)
     return g, basis.analyze(g)
 
 
 class TestFailures(unittest.TestCase):
     def test_old_log_has_symptoms_only(self):
-        g = fold(open(DEMO).read())
+        g = replay(open(DEMO).read())
         self.assertEqual(trouble.failure_ids(g), [])
         out = trouble.render(g)
         self.assertIn("; none recorded", out)
@@ -111,7 +111,7 @@ class TestFailures(unittest.TestCase):
         self.assertNotIn("(claim c1", trouble.render(g, only_unrepaired=True))
 
     def test_kind_filter_order_and_unseeded_kind(self):
-        g = fold("""(delta :turn 2
+        g = replay("""(delta :turn 2
           (add (claim c2 (fails parser odd-kind) :by user :src t2))
           (add (claim c1 (fails fold miscommunication) :by user :src t1)))""")
         out = trouble.render(g)
@@ -120,7 +120,7 @@ class TestFailures(unittest.TestCase):
         self.assertNotIn("(claim c2", trouble.render(g, kind="miscommunication"))
 
     def test_symptoms_cover_each_signal(self):
-        g = fold("""(delta :turn 1
+        g = replay("""(delta :turn 1
           (add (decision d1 (use a) :status abandoned :by user :src t1))
           (add (action a1 (run b) :status blocked :by user :src t1))
           (add (action a2 (run c) :status dropped :by user :src t1))
@@ -137,7 +137,7 @@ class TestFailures(unittest.TestCase):
             self.assertIn(text, out)
 
     def test_view_logs_nothing(self):
-        g = fold(UPLOADS)
+        g = replay(UPLOADS)
         before = g.snapshot()
         trouble.render(g)
         self.assertEqual(g.snapshot(), before)
@@ -151,7 +151,7 @@ class TestFailures(unittest.TestCase):
 
 class TestR13(unittest.TestCase):
     def norm(self, src, text):
-        return Normalizer(fold(src)).normalize(extract_forms(text))
+        return Normalizer(replay(src)).normalize(extract_forms(text))
 
     def test_payload_placeholders_map_including_forward_refs(self):
         ops, rej = self.norm("", """
@@ -170,7 +170,7 @@ class TestR13(unittest.TestCase):
         self.assertEqual(ops[0][:2], ["term", "fails"])
         self.assertEqual(ops[1][:2], ["term", "false-belief"])
         self.assertEqual(sx(ops[2]), "(add (claim c1 (fails c9 false-belief) :by user :src t1))")
-        g = fold("(delta :turn 1 " + " ".join(sx(o) for o in ops) + ")")
+        g = replay("(delta :turn 1 " + " ".join(sx(o) for o in ops) + ")")
         ops2, _ = Normalizer(g).normalize(extract_forms(
             '(add (claim x1 (fails c8 stale-state) :by user :src t2))'
             '(add (claim x2 (fails c7 misunderstanding) :by user :src t2))'

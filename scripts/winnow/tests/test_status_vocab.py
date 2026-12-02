@@ -1,4 +1,4 @@
-"""Unit tests for the closed status vocabulary (spec section 2): fold.py
+"""Unit tests for the closed status vocabulary (spec section 2): replay.py
 warns (never errors) on off-spec statuses -- existing runs/sessions logs
 are grandfathered -- while the winnow.py normalizer rejects them outright
 on new ops."""
@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from fold import Graph, parse, tokenize  # noqa: E402
+from replay import Graph, parse, tokenize  # noqa: E402
 from winnow import Normalizer, extract_forms  # noqa: E402
 
 

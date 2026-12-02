@@ -13,7 +13,7 @@ Serial ids (`c1`, `d3`) are token-cheap and human-readable but session-local:
 the same proposition extracted in two conversations gets two unrelated ids.
 That blocks three things the spec defers to the hash-id era:
 
-1. **Cross-log merge** — folding two logs requires knowing which nodes are
+1. **Cross-log merge** — replaying two logs into one graph requires knowing which nodes are
    the same node; today only the `merge` op (manual, per-pair) covers this.
 2. **Global KB** (§10.5 rung 4) — a cross-conversation store needs stable
    keys that don't depend on which session minted them.
@@ -67,7 +67,7 @@ hashes as its canonical surface form.
 
 ```
 merge(logA, logB):
-  fold each; compute hash for every node
+  replay each; compute hash for every node
   identity map: hash -> canonical node (union annotations, keep both :src)
   edges: rewrite endpoints to hashes, union
   statuses: latest-delta-wins within a log; conflicts across logs surface
@@ -77,12 +77,12 @@ merge(logA, logB):
 ```
 
 Note the last line: **hashes are join keys, not wire ids.** Logs keep
-emitting serial ids; hashes are computed at fold time. This keeps the wire
+emitting serial ids; hashes are computed at replay time. This keeps the wire
 format byte-cheap while making merge deterministic — no spec change to §7
 is required, which is why the prototype can ship ahead of v0.3.
 
 ## Prototype
 
-`query.py LOG --hashes` prints the id → hash → payload table for a folded log.
+`query.py LOG --hashes` prints the id → hash → payload table for a log.
 `Graph.hash_id(nid)` implements the recursive resolution. Cross-log
 stability is pinned by unit tests (`TestHashIds`).

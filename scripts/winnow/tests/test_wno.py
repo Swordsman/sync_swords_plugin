@@ -1,5 +1,5 @@
-"""Unit tests for wno.py, the front door, and for fold.py's forwarded view
-flags (kept one release)."""
+"""Unit tests for wno.py, the front door; check.py; and the deprecated
+fold.py / mega-fold.py names with their forwarded view flags (kept one release)."""
 import os
 import subprocess
 import sys
@@ -18,8 +18,9 @@ class TestWno(unittest.TestCase):
     def test_help_lists_every_command(self):
         r = run("wno.py", "--help")
         self.assertEqual(r.returncode, 0)
-        for cmd in ("fold", "frontier", "digest", "basis", "query", "trouble",
-                    "extract", "merge", "split", "mega-fold", "term-table"):
+        for cmd in ("replay", "check", "render", "frontier", "digest", "basis", "query",
+                    "trouble", "extract", "merge", "split", "mega-replay",
+                    "term-table"):
             self.assertIn(f"wno.py {cmd}", r.stdout)
 
     def test_unknown_command(self):
@@ -30,13 +31,60 @@ class TestWno(unittest.TestCase):
     def test_dispatch_matches_the_script(self):
         for cmd, script, extra in (("frontier", "frontier.py", ["--upto", "4"]),
                                    ("digest", "digest.py", []),
-                                   ("fold", "fold.py", ["--snapshot"]),
+                                   ("replay", "replay.py", ["--snapshot"]),
+                                   ("check", "check.py", []),
                                    ("query", "query.py", ["frame=constraint"]),
                                    ("trouble", "trouble.py", [])):
             via = run("wno.py", cmd, DEMO, *extra)
             direct = run(script, DEMO, *extra)
             self.assertEqual(via.returncode, 0, via.stderr)
             self.assertEqual(via.stdout, direct.stdout, cmd)
+
+
+class TestCheck(unittest.TestCase):
+    def test_clean_log_exits_zero(self):
+        r = run("check.py", DEMO)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("validation     : OK", r.stdout)
+
+    def test_problems_exit_one_through_the_front_door_too(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".wno", delete=False) as f:
+            f.write("(delta :turn 1 (add (edge (supports zz yy))))")
+        try:
+            for r in (run("check.py", f.name), run("wno.py", "check", f.name)):
+                self.assertEqual(r.returncode, 1)
+                self.assertIn("dangling ref zz", r.stdout)
+        finally:
+            os.unlink(f.name)
+
+    def test_replay_output_has_no_validation(self):
+        r = run("replay.py", DEMO)
+        self.assertNotIn("validation", r.stdout)
+        self.assertIn("nodes          :", r.stdout)
+
+
+class TestDeprecatedNames(unittest.TestCase):
+    def test_fold_prints_the_old_combined_output_with_a_note(self):
+        old = run("fold.py", DEMO, "--snapshot")
+        stats = run("replay.py", DEMO).stdout
+        check = run("check.py", DEMO).stdout
+        snap = run("replay.py", DEMO, "--snapshot").stdout[len(stats):]
+        self.assertEqual(old.stdout, stats + check + snap)
+        self.assertIn("deprecated", old.stderr)
+
+    def test_wno_fold_and_mega_fold_still_dispatch(self):
+        self.assertEqual(run("wno.py", "fold", DEMO).stdout, run("fold.py", DEMO).stdout)
+        r = run("mega-fold.py", "--help")
+        self.assertIn("deprecated", r.stderr)
+        self.assertIn("mega-replay", r.stdout + r.stderr)
+
+    def test_fold_module_keeps_fold_as_replay(self):
+        sys.path.insert(0, ROOT)
+        import fold
+        import replay
+        self.assertIs(fold.fold, replay.replay)
+        self.assertIs(fold.Graph, replay.Graph)
 
 
 class TestForwardedFlags(unittest.TestCase):

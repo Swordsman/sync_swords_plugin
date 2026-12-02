@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """winnow trouble: what went wrong, when, and why (spec section 4, Failures).
 
-A view over the folded graph, read through the basis view (basis.py):
+A view over the replayed graph, read through the basis view (basis.py):
 
     failures   claims whose payload is (fails THING KIND), oldest first,
                each with three facets labeled holds / pending / undermined:
@@ -23,7 +23,7 @@ import re
 import sys
 
 import basis
-from fold import load, flag_value, sx
+from replay import load, flag_value, sx
 from sexpr import Lit
 
 FAILS = "fails"        # (fails THING KIND), spec section 4

@@ -17,7 +17,7 @@ sentence punctuation: text-meant-for-speech.
 """
 import sys
 
-from fold import DEFAULT_STATUS, flag_value, fold
+from replay import DEFAULT_STATUS, flag_value, replay
 from sexpr import Lit, anns, parse, sx, tokenize
 
 import frontier
@@ -575,7 +575,7 @@ def main(argv=None):
     with open(path) as f:
         text = f.read()
 
-    g = fold(text, upto)
+    g = replay(text, upto)
     forms = parse(tokenize(text))
     deltas = [f for f in forms if isinstance(f, list) and f and f[0] == "delta"]
     if upto is not None:

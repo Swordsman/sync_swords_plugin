@@ -32,7 +32,7 @@ import types
 import basis
 import digest as digest_view
 import trouble
-from fold import (Graph, Lit, parse, tokenize, sx, anns, ETYPES, FRAMES,
+from replay import (Graph, Lit, parse, tokenize, sx, anns, ETYPES, FRAMES,
                   STATUSES, parse_sig, sig_misfit)
 
 ID_PREFIX = {"claim": "c", "decision": "d", "question": "q",
@@ -560,7 +560,7 @@ class Resolver:
     """Pull interface + handshake verifier (spec 10.5). Walks the
     resolution ladder procedurally: rung 0/1 resident hits, rung 2 warm
     widening, rung 3 cold scan (the materialized-graph equivalent of
-    fold-replay), rung 4 global KB (cross-conversation mega-fold graph),
+    log replay), rung 4 global KB (cross-conversation mega-replay graph),
     rung 5 honest miss. An optional llm callable is the cheap-inference
     escalation on lexical miss; the procedural floor runs first always."""
 
@@ -1405,7 +1405,7 @@ def run(transcript_path, out_path, llm, llm_normalize=None,
         g.apply(parse(tokenize(delta_text))[0])
         log_parts.append(delta_text)
         # write after every batch: an interrupted run strands nothing,
-        # the log on disk is always a valid foldable prefix
+        # the log on disk is always a valid replayable prefix
         with open(out_path, "w") as f:
             f.write("\n\n".join(log_parts) + "\n")
         if verbose:
@@ -1487,7 +1487,7 @@ def main():
                     help="skip stage-B LLM; procedural enforcement only")
     ap.add_argument("--seed", help="prior .wno log to continue from")
     ap.add_argument("--global-kb",
-                    help="mega-fold .wno for rung 4 cross-conversation resolution")
+                    help="mega-replay .wno for rung 4 cross-conversation resolution")
     ap.add_argument("--think", default=None,
                     choices=["off", "low", "high", "max"],
                     help="thinking effort for every backend (default per "

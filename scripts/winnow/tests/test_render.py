@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import render  # noqa: E402
-from fold import STATUSES, fold  # noqa: E402
+from replay import STATUSES, replay  # noqa: E402
 from sexpr import parse, tokenize  # noqa: E402
 
 
@@ -18,7 +18,7 @@ def delta_forms(src):
 
 
 def render_all(src, speak=False):
-    g = fold(src)
+    g = replay(src)
     return render.render_ops(delta_forms(src), g, speak=speak)
 
 
@@ -72,7 +72,7 @@ class TestEdgeTemplates(unittest.TestCase):
         second = ("(delta :turn 2 " +
                   " ".join(f"(add (edge ({et} c1 c2)))" for et in edges) +
                   ")")
-        g = fold(base + second)
+        g = replay(base + second)
         forms = delta_forms(base + second)
         out = render.render_ops([forms[1]], g)
         self.assertEqual(len(out), len(edges))
@@ -144,7 +144,7 @@ class TestFullPayloadsAndQuotes(unittest.TestCase):
 (delta :turn 2
   (add (edge (supports c1 c2))))
 """
-        g = fold(src)
+        g = replay(src)
         forms = delta_forms(src)
         out = render.render_ops([forms[1]], g)
         self.assertEqual(len(out), 1)
@@ -159,13 +159,13 @@ class TestFullPayloadsAndQuotes(unittest.TestCase):
   (add (question q1 (one two three four five six seven eight nine ten)
         :status open :by user :src t1)))
 """
-        text = render.render_frontier_text(fold(src))
+        text = render.render_frontier_text(replay(src))
         self.assertIn("one two three four five six seven eight nine ten", text)
 
     def test_speak_keeps_decimal_and_minus_in_numbers(self):
         src = ('(delta :turn 1 '
                '(add (claim c1 (weight 0.5 -3) :status live :by user :src t1)))')
-        out = render.render_ops(delta_forms(src), fold(src), speak=True)[0]
+        out = render.render_ops(delta_forms(src), replay(src), speak=True)[0]
         self.assertIn("0.5", out)
         self.assertIn("-3", out)
 
@@ -187,7 +187,7 @@ class TestSpeakMode(unittest.TestCase):
   (add (edge (motivates c1 k1))))
 (delta :turn 2 (update c1 :status corrected :neg true))
 """
-        g = fold(src)
+        g = replay(src)
         text = render.render_deltas(delta_forms(src), g, speak=True)
         for ch in ("(", ")", "[", "]"):
             self.assertNotIn(ch, text)
@@ -208,7 +208,7 @@ class TestDemo(unittest.TestCase):
         path = os.path.join(ROOT, "demo-deltas.wno")
         with open(path) as f:
             text = f.read()
-        g = fold(text)
+        g = replay(text)
         forms = delta_forms(text)
         out = render.render_ops(forms, g)
         self.assertGreater(len(out), 0)
@@ -227,7 +227,7 @@ class TestFrontierView(unittest.TestCase):
   (add (constraint k1 (has target-fs json-semantics) :strength hard :by user :src t1))
   (add (action a1 (build fuse-vfs) :status todo :by assistant :src t1)))
 """
-        text = render.render_frontier_text(fold(src))
+        text = render.render_frontier_text(replay(src))
         for heading in ("Open questions", "Proposed decisions",
                         "Live constraints", "Actions"):
             self.assertIn(heading, text)

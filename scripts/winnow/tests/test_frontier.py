@@ -1,4 +1,4 @@
-"""Unit tests for frontier.py — the open items of a folded graph."""
+"""Unit tests for frontier.py — the open items of a replayed graph."""
 import os
 import sys
 import unittest
@@ -6,7 +6,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import frontier  # noqa: E402
-from fold import fold, load  # noqa: E402
+from replay import replay, load  # noqa: E402
 
 BASIC = """
 (delta :turn 1
@@ -35,28 +35,28 @@ STATUSES = """
 
 class TestFrontier(unittest.TestCase):
     def test_keeps_open_question(self):
-        self.assertIn("(question q1 (is x y))", frontier.render(fold(BASIC)))
+        self.assertIn("(question q1 (is x y))", frontier.render(replay(BASIC)))
 
     def test_answered_question_leaves(self):
-        g = fold(BASIC + "(delta :turn 2 (update q1 :status answered))")
+        g = replay(BASIC + "(delta :turn 2 (update q1 :status answered))")
         self.assertNotIn("(question q1", frontier.render(g))
 
     def test_claims_never_appear_however_recent(self):
         # the recency tail lives in the digest now, not here
-        self.assertNotIn("(claim c1", frontier.render(fold(BASIC)))
+        self.assertNotIn("(claim c1", frontier.render(replay(BASIC)))
 
     def test_open_assumption_until_settled(self):
         src = "(delta :turn 1 (add (claim c1 (has a b) :status assumed :by user :src t1)))"
-        self.assertEqual(frontier.frontier_ids(fold(src)), ["c1"])
+        self.assertEqual(frontier.frontier_ids(replay(src)), ["c1"])
         self.assertEqual(frontier.frontier_ids(
-            fold(src + "(delta :turn 2 (update c1 :status live))")), [])
+            replay(src + "(delta :turn 2 (update c1 :status live))")), [])
 
     def test_open_set_per_frame(self):
-        self.assertEqual(frontier.frontier_ids(fold(STATUSES)),
+        self.assertEqual(frontier.frontier_ids(replay(STATUSES)),
                          ["k1", "d1", "q1", "a1", "a2", "a3"])
 
     def test_count_line(self):
-        out = frontier.render(fold(STATUSES))
+        out = frontier.render(replay(STATUSES))
         self.assertTrue(out.splitlines()[-1].startswith("; +6 nodes not open"))
 
     def test_demo_log_entering_turn_8(self):
