@@ -20,6 +20,9 @@
 # NAME.exit (written only when the command ends), NAME.cmd. Output is never lost to a closed pipe, and the
 # caller is never stuck behind a long job with no visibility.
 set -u
+# The whole script is one function, called on the last line: bash parses all of it before running any of it,
+# so rewriting this file while a copy runs (a long `wait`) cannot make the running copy execute fragments.
+main() {
 DIR="${BGRUN_DIR:-${TMPDIR:-/tmp}/bgrun}"
 mkdir -p "$DIR"
 TAIL="${BGRUN_TAIL:-15}"
@@ -32,7 +35,7 @@ report() {  # NAME
   else
     echo "[$n] still running (pid $(cat "$DIR/$n.pid" 2>/dev/null)); log $DIR/$n.log ($( (wc -l < "$DIR/$n.log") 2>/dev/null || echo 0) lines), last lines:"
     tail -n 5 "$DIR/$n.log" 2>/dev/null
-    echo "[$n] to be notified on exit: run '$0 wait $n' as a background call"
+    echo "[$n] to be notified on exit: run '$SELF wait $n' as a background call"
   fi
 }
 
@@ -97,7 +100,7 @@ case "${1:-}" in
   resume)
     n="${2:?name}"; [ -f "$DIR/$n.cmd" ] || { echo "bgrun: no job $n" >&2; exit 2; }
     eval "set -- $(cat "$DIR/$n.cmd")"; cp "$DIR/$n.log" "$DIR/$n.log.$(date -u +%Y%m%dT%H%M%SZ)" 2>/dev/null
-    exec "$0" start "$n" -- "$@"
+    exec "$SELF" start "$n" -- "$@"
     ;;
   status)
     for c in "$DIR"/${2:-*}.cmd; do
@@ -111,3 +114,5 @@ case "${1:-}" in
     ;;
   *) sed -n '2,23p' "$0"; exit 2 ;;
 esac
+}
+SELF="$0"; main "$@"; exit $?  # one line: the exit is parsed before main runs

@@ -85,6 +85,12 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 
 ## Defaults, options and failure
 
+- **Never rewrite a running shell script in place.** *Editing any script that may be running (a waiter, a
+  daemon, a hook).* Bash reads scripts piece by piece as it runs, so an in-place rewrite makes a running copy
+  execute fragments of the new file at the old offset. It happened 2026-12-02: a `bgrun wait` ran junk and
+  clobbered a finished job's record. Write a temp file and rename it over the original (a running process keeps
+  the old file), and wrap long-lived scripts in `main() { ...; }; main "$@"; exit` so bash parses them whole.
+  Python, by contrast, compiles the whole file at start.
 - **Never sit blind behind a long job: start detached, watch 30 seconds, release.** *Any command that might
   run longer than about 30 seconds (model calls, labeling runs, builds, test suites, smoke tests across
   several providers).* `scripts/bgrun.sh start NAME -- CMD` runs it detached with its output in a log file,
