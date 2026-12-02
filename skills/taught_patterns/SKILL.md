@@ -36,6 +36,11 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   - item B
   ```
   Kinds of things like these: `this/that/other-stuff/etc (or anything similar)`. (Joe, 2026-12-02)
+- **Instructions are the task, not a performance.** *Any instructions, for people or models.* Say what to do,
+  in as few words as it takes; no backstory, no character bible, no padding that only makes it look thorough.
+  Write for the reader doing the task, never for an evaluator skimming for "looks good". The picker prompt
+  is one question: "Which earlier turns would you need in front of you to reply to the last message?"
+  (Joe, 2026-12-02)
 - **Talk to a model like a person, then tell it how to shape its output.** *Every prompt you write for an LLM:
   labelers, selectors, compressors, judges, drones, subagents.* An LLM approximates the mind whose writing it
   learned from, so address it as you'd brief a capable colleague: what we're doing, why it matters, the real
