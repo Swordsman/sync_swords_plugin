@@ -16,8 +16,10 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   extraction, summaries, map cards, display slices, parsers, output limits.* Never treat cut or unprocessed
   information as understood. Chunk it; or have an agent read all of it and write a digest that is complete for the
   purpose; or say plainly that you have not processed it. Trust a digest only with a guarantee it is current (a
-  content hash of what it summarizes). On the output side: no arbitrary `max_tokens` (it also covers a reasoning
-  model's thinking); always check `finish_reason` and treat a cut-off answer as a failure; parsers must reject,
+  content hash of what it summarizes). On the output side: don't send `max_tokens` unless the API requires it, and when it must be sent, set it
+  LARGE (the model's maximum): "max tokens is MAX tokens, it's a limit, not a mandate that they MUST use an
+  amount" (Joe, 2026-12-02); it also covers a reasoning model's thinking. Check whether a provider defaults
+  to a small cap when none is sent; always check `finish_reason` and treat a cut-off answer as a failure; parsers must reject,
   not quietly drop, anything beyond what they keep (a second JSON object, a seventh note). Found 2026-12-02: a
   transcript extractor kept only the last text block per turn and silently lost 15% of every reply. "Never treat
   unprocessed info as being processed without a reasonably reliable guarantee." (Joe, 2026-12-02)
