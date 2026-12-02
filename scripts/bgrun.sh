@@ -20,7 +20,7 @@ report() {  # NAME
     echo "[$n] exited $(cat "$DIR/$n.exit") after $(( $(stat -c %Y "$DIR/$n.exit") - $(stat -c %Y "$DIR/$n.cmd") ))s; log $DIR/$n.log ($(wc -l < "$DIR/$n.log") lines), tail:"
     tail -n "$TAIL" "$DIR/$n.log"
   else
-    echo "[$n] still running (pid $(cat "$DIR/$n.pid" 2>/dev/null)); log $DIR/$n.log ($(wc -l < "$DIR/$n.log" 2>/dev/null || echo 0) lines), last lines:"
+    echo "[$n] still running (pid $(cat "$DIR/$n.pid" 2>/dev/null)); log $DIR/$n.log ($( (wc -l < "$DIR/$n.log") 2>/dev/null || echo 0) lines), last lines:"
     tail -n 5 "$DIR/$n.log" 2>/dev/null
     echo "[$n] to be notified on exit: run '$0 wait $n' as a background call"
   fi
@@ -57,8 +57,10 @@ case "${1:-}" in
   status)
     for c in "$DIR"/${2:-*}.cmd; do
       [ -f "$c" ] || continue; n=$(basename "$c" .cmd)
-      if [ -f "$DIR/$n.exit" ]; then s="exit $(cat "$DIR/$n.exit")"; else s="running"; fi
-      echo "$n: $s, $(wc -l < "$DIR/$n.log" 2>/dev/null || echo 0) log lines"
+      if [ -f "$DIR/$n.exit" ]; then s="exit $(cat "$DIR/$n.exit")"
+      elif kill -0 "$(cat "$DIR/$n.pid" 2>/dev/null)" 2>/dev/null; then s="running"
+      else s="gone (killed, no exit code)"; fi
+      echo "$n: $s, $( (wc -l < "$DIR/$n.log") 2>/dev/null || echo 0) log lines"
     done
     ;;
   *) sed -n '2,10p' "$0"; exit 2 ;;
