@@ -92,6 +92,12 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 - **Content travels by file or stdin, never argv.** *Passing prompts, bodies, transcripts to a child
   process.* One argument over 128 KiB fails exec (E2BIG) and argv shows in `ps`. Use files, stdin or
   `--data-binary @-`; close stdin of children that read it. (2026-10-13, winnow/ds)
+- **One call when it fits; a loop only when it doesn't.** *Running a tool or model over a whole input (a
+  transcript to winnow, a document to review).* If the whole input fits in one context, send it in one call,
+  the way the tool's own docs call "the usual" path, and check the result in code; streaming per turn or per
+  item is for live, in-flight use. Seen 2026-12-02: a per-exchange winnow loop would have made 156 sequential
+  calls; Joe's one-shot request ("here's the spec ... here's the conversation") made one, in 117 s, and the
+  result needed only mechanical repairs. Read a tool's recommended path before building around it.
 - **Combine the calls, offload the weight.** *Any agent step that reads many files.* Plan all the reads,
   bundle them into one input, and send it to a cheap strong model (DeepSeek pro, max thinking) in a
   detached job that streams every artifact to disk; a watcher hands the coordinator only a digest.
@@ -143,6 +149,11 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   minutes of no response, it probably got stuck / died." At 12 minutes start a second copy (a faster model is
   fine) and take whichever answer passes its checks; never wait on one long job. Three long-thinking drones
   died together on one connection reset the day this was taught. (Joe, 2026-11-17, build sprint)
+- **Test alternatives lazily.** *Choosing among options that might suit different models or inputs (output
+  formats, prompts, providers).* Start each case on a default and try alternatives only where the default
+  fails; record what worked per case, and let the default follow the record. An upfront grid spends on
+  combinations that never needed testing. (Joe, 2026-12-02: "we could evaluate which formats get the best
+  results for various models lazily, just testing alternatives when we find that one doesn't work")
 - **Configurable behavior, fail-fast default, never hardcoded policy.** *Any behavior with reasonable
   alternatives.* Offer the choice (flag, env var); default to the fail-loud option (all-or-nothing).
   "We build in guardrails, but we don't try to be people's parents." (2026-11-01)
@@ -190,6 +201,11 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 - **Protected lines plus an edit policy.** *Instruction files that both a person and an agent edit.* Mark the
   lines that must never change (`!lock`); every other line is open to curation under a written policy saying
   what must survive it. (Joe, 2026-11-05)
+- **Retire a word that keeps getting conflated.** *A term that has caused misunderstandings more than once.*
+  Narrowing its meaning isn't enough if people (and models) keep stretching it; rename the thing to a plain
+  word, keep the old name as a deprecated alias for one release, and record why. winnow's "fold" (narrowed
+  2026-10-13, still conflated with checking) became replay + check (Joe, 2026-12-02: "that word has caused a
+  lot of chaos and mayhem plenty of times in the past, it gets conflated far too easily").
 - **One name per job; split conflated features into modules behind one front door.** *When a word means
   several things.* winnow's "fold" became fold / frontier / digest scripts behind `wno.py`. (2026-10-13)
 - **Logic chains, not scores.** *Tracking belief or confidence.* "Assuming X, we infer Y, so Y holds so
