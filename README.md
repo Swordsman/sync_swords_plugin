@@ -31,6 +31,7 @@ A plugin with thirty-three skills sourced from their upstream repos, with option
 - **jev-toolkit** — Cheap typed judgments from TypeSafe Jev for code (jevask, jevbatch), plus scout for web research with Playwright.
 - **ablation-templates** — Turn a sentence into a content-free template by replacing each term with a meaning-invariant contract on its slot; the composite of contracts is the sentence's signature.
 - **arc-agents** — Run conversations as separate arcs, each held by its own subagent behind a cheap routing front, with a want-ads board that matches what agents have and want across sessions.
+- **repo_recon** — Map an unfamiliar repo: a cheap agent reads every file and appends a log entry, with the file's git blob hash, right after each one, then writes a "what's what" report. Later sessions re-read only the files whose hash changed.
 - **context-hygiene** — Session health diagnostics. 6-phase context hygiene process for detecting thrashing and preparing handoffs. (Needs refactoring)
 
 ## How updates work
@@ -79,6 +80,7 @@ not auto-resolved.
 | jev-toolkit | native to this repo |
 | ablation-templates | native to this repo |
 | arc-agents | native to this repo |
+| repo_recon | native to this repo |
 
 ## Install per platform
 
