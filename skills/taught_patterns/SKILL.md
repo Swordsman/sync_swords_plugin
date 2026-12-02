@@ -15,7 +15,9 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 - **Talk to a model like a person, then tell it how to shape its output.** *Every prompt you write for an LLM:
   labelers, selectors, compressors, judges, drones, subagents.* An LLM approximates the mind whose writing it
   learned from, so address it as you'd brief a capable colleague: what we're doing, why it matters, the real
-  situation, what good judgment looks like here; only then the output shape. Never open with "You are a
+  situation, what good judgment looks like here; only then the output shape. Think like a person, answer to a
+  schema: the output still conforms exactly to a format we specify (any format: JSON, tagged sections, one item
+  per line, an s-expression), never free prose unless prose is what we asked for. Never open with "You are a
   component / you label X for a system / do exactly as instructed": cast as a dumb part, it performs like one.
   "If we needed an approximation for code, we would use code. The reason why we use LLMs is because we need to
   stand in for human intelligence... The whole element of human-like intelligence is the fucking point."
