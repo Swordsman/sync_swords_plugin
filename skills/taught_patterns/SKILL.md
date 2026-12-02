@@ -66,6 +66,20 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   conforming version) or the prompt (find what in the instructions caused it). Build iteratively on what
   didn't work rather than repeating blind. "You actually have quite a bit of room for a variety of strategies
   on how to correct nonconformant output." (Joe, 2026-12-02)
+- **Give a System One model labels, never positions.** *Any Jev question about part of a text: a sentence, a
+  turn, a line.* Jev isn't autoregressive, so it can't count: "turn 24 in the map" or "the third sentence" makes
+  it find things by position. Put the whole text in state, one unit per line, each with a visible label, and
+  ask about the label:
+  ```
+  (USER MSG 001:004)
+  001:000: does this look infected to you?
+  001:001: because it looks infected to me.
+  (ASSISTANT MSG 002:002)
+  002:000: That's a potato.
+  ```
+  then "Does replying to MSG 007 depend on line 002:000?". Don't paste the unit into the question as a loose copy.
+  (Joe, 2026-12-02; agent-web sim `run_jev_units.py forward2`, which lifted missed turns from rank 12 to 3 and
+  25 to 20 on its first targets.)
 - **Give a typed judge an escape hatch, and route on it.** *Any Choice or yes/no question to Jev (or any
   classifier that cannot write).* Ask first whether a listed answer is good, a better answer exists that is not
   listed, there is not enough information, or the question does not apply; read the pick only on the first,
