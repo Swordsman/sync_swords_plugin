@@ -64,6 +64,19 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 
 ## Defaults, options and failure
 
+- **Never sit blind behind a long job: start detached, watch 30 seconds, release.** *Any command that might
+  run longer than about 30 seconds (model calls, labeling runs, builds, test suites, smoke tests across
+  several providers).* `scripts/bgrun.sh start NAME -- CMD` runs it detached with its output in a log file,
+  waits up to 30 s, then prints either the result or "still running" plus the last lines; then
+  `scripts/bgrun.sh wait NAME` as a background tool call, so its exit is the notification. Or background
+  from the start. Never pipe a long job into `head` (the closed pipe kills it). "Use a wrapper for any tasks
+  that could take longer than like 30 seconds and have it release you after 30 seconds with the task still
+  running in the background so that you don't get trapped without any visibility on long running tasks."
+  (Joe, 2026-12-02, agent-web simulations)
+- **Code for what code can do; inference only for what it can't.** *Every step of a pipeline or analysis.*
+  Counting, parsing, scoring, sweeping thresholds, diffing, voting, formatting: code. Judgments over meaning:
+  a model (Jev first if it is a typed judgment). "Use code for tasks which can be handled with code, inference
+  is for things which code can't do." (Joe, 2026-12-02) Related: every LLM rescue comes back as code.
 - **Watch every delegated agent on a clock: check at 5 minutes, presume dead at 12.** *Drones, subagents,
   any detached job.* "If an agent takes more than 5 minutes to respond, you should check on it; after 12
   minutes of no response, it probably got stuck / died." At 12 minutes start a second copy (a faster model is
