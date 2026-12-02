@@ -90,7 +90,13 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   several providers).* `scripts/bgrun.sh start NAME -- CMD` runs it detached with its output in a log file,
   waits up to 30 s, then prints either the result or "still running" plus the last lines; then
   `scripts/bgrun.sh wait NAME` as a background tool call, so its exit is the notification. Or background
-  from the start. Never pipe a long job into `head` (the closed pipe kills it). "Use a wrapper for any tasks
+  from the start. Never pipe a long job into `head` (the closed pipe kills it). For incremental output, run
+  `bgrun.sh progress NAME 60` under the Monitor tool: one summary line per interval becomes one notification.
+  The emergency brake: `pause` / `cont` (freeze and thaw with all state kept), `stop`, then fix things and
+  `resume` (same command again). Make long jobs checkpoint so a resume loses only in-flight work: append each
+  finished item to the output file as it lands, and skip finished items on start. "Suspend/save your current
+  progress so we can resume from where you're at if we realize from looking at the incremental output that
+  something doesn't look right." (Joe, 2026-12-02) "Use a wrapper for any tasks
   that could take longer than like 30 seconds and have it release you after 30 seconds with the task still
   running in the background so that you don't get trapped without any visibility on long running tasks."
   (Joe, 2026-12-02, agent-web simulations)
