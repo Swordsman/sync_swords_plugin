@@ -12,6 +12,15 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 
 ## Handing data to programs and models
 
+- **Talk to a model like a person, then tell it how to shape its output.** *Every prompt you write for an LLM:
+  labelers, selectors, compressors, judges, drones, subagents.* An LLM approximates the mind whose writing it
+  learned from, so address it as you'd brief a capable colleague: what we're doing, why it matters, the real
+  situation, what good judgment looks like here; only then the output shape. Never open with "You are a
+  component / you label X for a system / do exactly as instructed": cast as a dumb part, it performs like one.
+  "If we needed an approximation for code, we would use code. The reason why we use LLMs is because we need to
+  stand in for human intelligence... The whole element of human-like intelligence is the fucking point."
+  (Joe, 2026-12-02, agent-web selection simulations) System One models (Jev) differ: follow TypeSafe's docs
+  (content in state, the judgment in instructions, criteria for subtle boundaries).
 - **Give a typed judge an escape hatch, and route on it.** *Any Choice or yes/no question to Jev (or any
   classifier that cannot write).* Ask first whether a listed answer is good, a better answer exists that is not
   listed, there is not enough information, or the question does not apply; read the pick only on the first,
