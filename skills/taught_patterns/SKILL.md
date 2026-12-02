@@ -36,7 +36,7 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   - item B
   ```
   Kinds of things like these: `this/that/other-stuff/etc (or anything similar)`. (Joe, 2026-12-02)
-- **The work is the point, not how it looks.** *Everything: thinking, code, answers, instructions for people or models.* Spend the effort on whether it's correct and good, not on phrasing, polish or seeming thorough. For instructions: Say what to do,
+- **The work is the point, not how it looks.** *Everything: thinking, code, answers, instructions for people or models.* Spend the effort on whether it's correct and good. How it looks isn't a factor at all, except in frontend work (Joe, 2026-12-02). For instructions: Say what to do,
   in as few words as it takes; no backstory, no character bible, no padding that only makes it look thorough.
   Write for the reader doing the task, never for an evaluator skimming for "looks good". The picker prompt
   is one question: "Which earlier turns would you need in front of you to reply to the last message?"
