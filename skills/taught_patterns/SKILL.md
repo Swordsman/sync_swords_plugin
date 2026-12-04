@@ -107,6 +107,15 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   be NL→code, like a translator for CHL... from lambek-1 (Natural Language) to lambek-2 (Formal Logic)... we can
   extract what we need via jev and let the code handle the rest." (Joe, 2026-12-04, agent-web selection
   simulations)
+- **When you control the generator, generate the structure and render the text.** *Any LLM output that will
+  later need extracting, tagging, summarizing or checking against itself.* Don't extract structure from text a
+  model wrote, and don't have it annotate its own text alongside: both can drift from the text. Have the model
+  write only the deconstructed form (with its sentences as string literals inside it) and build what the user
+  sees from that in code. The two can't disagree, because one is computed from the other; nothing is left to
+  check for fidelity. Extraction (Jev plus code) is only for text you don't generate, such as the user's
+  messages. Also treat a conversation as a code file and compile it incrementally: message 1 has no context and
+  is evaluated alone; each next message is evaluated against the code form of everything before it, never the
+  raw text. (Joe, 2026-12-04, agent-web selective context; my first answer, inline tags, still left two copies)
 - **One agent per natural unit; the reader decides how to split it.** *Fanning work out to subagents (a PR,
   a file, a document, a session).* Give each agent a whole unit plus the goal and the output contract, and let
   it choose how to read. Slicing by line count imposes a structure on data you haven't read: "you really have
