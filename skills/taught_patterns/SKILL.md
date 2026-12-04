@@ -94,13 +94,19 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
 - **A single-step judge can't imagine; chain the steps instead.** *Any Jev (System One) question, and any
   question whose answer needs a scenario played out.* Imagining is multi-step evaluation of a scenario ("would
   the reply go wrong without this?" means: picture the reply, picture it without the passage, compare). Jev is
-  single-step by definition, so a question like that can't be made to work by wording or criteria. Get the
-  steps some other way: chain Jev calls, with code passing each answer into the next question, or have an
-  autoregressive LLM precompute the multi-step part once (a list of what the reply needs, a thinking trace)
-  and then ask Jev only questions a reader answers by looking at the text ("does this passage state X?").
+  single-step by definition, so a question like that can't be made to work by wording or criteria.
   Test: if answering means producing something that isn't in state, it isn't one step. "You can't get
   multistep out of single step except by chaining." (Joe, 2026-12-04, agent-web selection simulations, after
   every "is this needed for the reply" variant tied recency)
+- **Jev translates language into values; code does the reasoning.** *Designing any Jev pipeline.* Think
+  Curry-Howard-Lambek: Jev maps natural language to formal facts (predicates, labels, levels), and since formal
+  logic is math is code, every step after that is code. So write the decision as a formula in code first, find
+  the atoms only language can supply, and ask Jev exactly those: precise, closed questions whose answers are
+  values to compute on. Where an answer depends on other answers, the chaining is code, not an LLM: an LLM
+  precompute step "doesn't work for us here and actually just gives us more work to handle". "Jev mostly should
+  be NL→code, like a translator for CHL... from lambek-1 (Natural Language) to lambek-2 (Formal Logic)... we can
+  extract what we need via jev and let the code handle the rest." (Joe, 2026-12-04, agent-web selection
+  simulations)
 - **One agent per natural unit; the reader decides how to split it.** *Fanning work out to subagents (a PR,
   a file, a document, a session).* Give each agent a whole unit plus the goal and the output contract, and let
   it choose how to read. Slicing by line count imposes a structure on data you haven't read: "you really have
