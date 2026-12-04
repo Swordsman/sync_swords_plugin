@@ -77,7 +77,9 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   (ASSISTANT MSG 002:002)
   002:000: That's a potato.
   ```
-  then "Does replying to MSG 007 depend on line 002:000?". Don't paste the unit into the question as a loose copy.
+  then "Does replying to MSG 007 depend on line 002:000?". Measured later (forward8, 2026-12-03): addressing by
+  label alone stayed unreliable; quoting the labeled unit in the question with its labels ("For the sentence:
+  '💀Then who was phone?💀', ...") fixed it. Keep the labels in state and quote the labeled unit in the question.
   (Joe, 2026-12-02; agent-web sim `run_jev_units.py forward2`, which lifted missed turns from rank 12 to 3 and
   25 to 20 on its first targets.)
 - **Give a typed judge an escape hatch, and route on it.** *Any Choice or yes/no question to Jev (or any
@@ -89,6 +91,16 @@ Facts and rules about *how to work with Joe* live in the Cloud Session Anchor do
   my answer set', ideally in a way that contributes to resiliency of the system as a whole, in the long term."
   Measured: the four-way gate matched 11 of 12 known cases, a yes/no gate 6. Code: jev-toolkit `jevgate.py`.
   (Joe, 2026-11-17, sentence-slice)
+- **A single-step judge can't imagine; chain the steps instead.** *Any Jev (System One) question, and any
+  question whose answer needs a scenario played out.* Imagining is multi-step evaluation of a scenario ("would
+  the reply go wrong without this?" means: picture the reply, picture it without the passage, compare). Jev is
+  single-step by definition, so a question like that can't be made to work by wording or criteria. Get the
+  steps some other way: chain Jev calls, with code passing each answer into the next question, or have an
+  autoregressive LLM precompute the multi-step part once (a list of what the reply needs, a thinking trace)
+  and then ask Jev only questions a reader answers by looking at the text ("does this passage state X?").
+  Test: if answering means producing something that isn't in state, it isn't one step. "You can't get
+  multistep out of single step except by chaining." (Joe, 2026-12-04, agent-web selection simulations, after
+  every "is this needed for the reply" variant tied recency)
 - **One agent per natural unit; the reader decides how to split it.** *Fanning work out to subagents (a PR,
   a file, a document, a session).* Give each agent a whole unit plus the goal and the output contract, and let
   it choose how to read. Slicing by line count imposes a structure on data you haven't read: "you really have
